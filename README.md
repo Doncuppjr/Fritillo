@@ -1,10 +1,14 @@
-# Fritillo — Free dice roller and Liar’s Dice for M5Stack StickS3
+# Fritillo — Multiplayer Liar’s Dice & free dice roller for M5Stack StickS3
+
+## Two Sticks. One game. No Wi-Fi required.
 
 **Everyone’s an angel until someone counts the fives.**
 
-After the holiday dishes are cleared, hand someone a StickS3 and ask them to shake it. The dice rattle and tumble until the shaking stops. Then the whole table leans in to see what landed.
+Bump two StickS3s together twice to pair over Bluetooth. Shake yours and the dice tumble on both screens. Say **“Liar’s Dice”** and suddenly you each have a secret hand.
 
-With one Stick, you’ve got a pocketful of dice for family game night. With two, you can find out who in the family has the best poker face.
+Your nephew looks you straight in the eye and says **“three fives.”** You have one. Does he really have two more?
+
+**[Pair your Sticks](#play-together)** · **[Learn Liar’s Dice in pictures](#liars-dice)** · [Playing solo?](#your-first-roll)
 
 **[Download Fritillo v1.2 free for StickS3](https://github.com/Doncuppjr/Fritillo/releases/download/v1.2/Fritillo-v1.2-StickS3.bin)** · [Install in your browser](FLASH.md) · [Release notes and checksums](https://github.com/Doncuppjr/Fritillo/releases/tag/v1.2)
 
@@ -13,6 +17,69 @@ With one Stick, you’ve got a pocketful of dice for family game night. With two
 | ![Animated dice rolling in Bone and Jewel colors](docs/roll.gif) | ![Liar’s Dice reveal preview with an angel, a devil and only two of the three claimed fives](docs/reveal.png) |
 
 The game is free and open source. You’ll need an **M5Stack StickS3 (K150)** and a USB-C data cable to install it. Back up your Stick first because installation replaces its firmware and settings. Once installed, play offline without a phone, account or Wi-Fi.
+
+## Play together
+
+### Two bumps and you’re in
+
+1. Install the **same signed release** on both StickS3s. For each voice command, **hold B** until listening, say the words, then **release B**.
+2. Say **“Pair up”** on each Stick. Once you see **BUMP TWICE**, leave B alone. Pressing it again cancels pairing.
+3. Gently bump the cases together twice, about half a second apart. Compare the six digits. **Press A on both only if the codes match.**
+4. Shake either Stick. Watch both sets of dice tumble and land on the same numbers.
+
+| Say this on one Stick | What happens on both |
+| --- | --- |
+| **“Liar’s Dice”** | Roll private hands. Bluff, raise and challenge until only one player still has dice. |
+| **“High roll”** | One of you gets the left die, the other gets the right. Higher die scores a point. Ties score nothing. |
+| **“Seven eleven”** | See how often you can hit a total of 7 or 11. The Sticks track hits and misses. |
+| **“Free roll”** | Return to shared rolls. Either player can roll for the whole table. |
+
+Say **“Leave table”** to disconnect. Pairing lasts for this session only. Restarting forgets the other Stick.
+
+### Liar’s Dice
+
+**Keep at least one die longer than your opponent.** Each player starts with five dice. Every round costs someone one die.
+
+#### 1 · Roll in secret
+
+Say **“Liar’s Dice”** on one paired Stick. Each player shakes or taps **A** once. Keep your screen facing you. Here’s what you know in our example.
+
+| Your five dice | Their five dice |
+| :---: | :---: |
+| ⚄ ⚅ ⚀ ⚁ ⚁ | ❓ ❓ ❓ ❓ ❓ |
+| One five, a six, a one and two twos | Only your opponent knows |
+
+#### 2 · Make a claim
+
+On **YOUR BID**, say **“three fives.”** You’re claiming there are **at least three fives across both hands**. You have one. You’re betting they have at least two more. You’re allowed to bluff.
+
+Check your screen. Press **A** to send or **B** to cancel. Your opponent gets this question.
+
+![Receiver sees HEARD THIS? 3 FIVES with A YES and B RETRY](docs/review.png)
+
+**A means “That’s what you said.”** If the Stick misheard, the receiver taps **B** so the bidder can try again. Accepting the words still leaves you free to call the bluff.
+
+#### 3 · Raise or challenge
+
+Now it’s your opponent’s turn. After “three fives,” they can do any of these.
+
+| Say | Why it works |
+| --- | --- |
+| **“Three sixes”** | Keep the quantity and raise the face. |
+| **“Four ones”** | Increase the quantity and pick any face. Ones count as ones. |
+| **“Challenge”** | Press **A** to reveal both hands. You think there are fewer than three fives. |
+
+Keep taking turns until someone challenges. You can’t claim more dice than are still in play.
+
+#### 4 · Count the gold outlines
+
+![Your angel row and their devil row each show one gold five. Only two were found, so you lose a die.](docs/reveal.png)
+
+You’re the angel on top. They’re the devil below. **Two fives found.** You claimed three, so your opponent caught your bluff. You lose a die and start the next round with four against their five.
+
+If there had been **three or more fives**, the challenger would have lost a die instead. Press **A** for the next round. Lose your last die and the other player wins.
+
+The gold check indicates a matching signed release and a paired session. Both Sticks check the roll proofs. This is a tabletop fairness aid. Without locked hardware, the badge cannot guarantee what a modified device is running.
 
 ## What are we playing tonight?
 
@@ -57,22 +124,6 @@ Choose **one through eight** D4, D6, D8, D10, D12 or D20 dice, or a single D100.
 ## Hold and reroll
 
 After a solo roll, tilt the Stick toward a die and tap A to hold it. The glow marks held dice. Tap again to release. Hold A to rearm the remaining dice, then shake or tap A to reroll.
-
-## Play together
-
-Install the same signed release on both Sticks. Hold B, say **“Pair up”** and release B on each. When both show BUMP TWICE, gently tap their cases together twice about half a second apart. Compare the six digits and press A on each only if they match. Roll on either Stick for a shared result. Say **“Leave table”** to disconnect. A restart forgets the pairing.
-
-### Liar’s Dice
-
-1. Say **“Liar’s Dice”** on one Stick. Each player rolls privately. Keep your screen hidden.
-2. On YOUR BID, say a quantity and face, such as **“three fours”**. You claim there are at least that many across both hands. Press A to send or B to cancel.
-3. The other player checks the displayed words against what you said. A accepts the wording. B sends it back for a retry. You can accept the wording and still think the bidder is bluffing.
-4. Raise the bid or say **“Challenge”** and press A. Both hands appear with matches outlined in gold. The angel is always you. The devil is always your opponent. Whoever loses the challenge loses a die.
-5. Press A for the next round. Say **“Free roll”** to return to shared dice.
-
-![Check the wording of a spoken bid before accepting it](docs/review.png)
-
-The gold check indicates a matching signed release and a paired session. Both Sticks check the roll proofs. This is a tabletop fairness aid. Without locked hardware, the badge cannot guarantee what a modified device is running.
 
 ## Other controls
 
