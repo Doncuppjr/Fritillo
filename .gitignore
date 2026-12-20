@@ -1,0 +1,15 @@
+.pio/
+.vscode/
+__pycache__/
+*.pyc
+*.bin
+*.log
+*.wav
+*.pcm
+*.mp4
+.env*
+outputs/
+primary/*.png
+poly/*.png
+intro/*.png
+.DS_Store
