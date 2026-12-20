@@ -1,4 +1,4 @@
-# Fritillo v1.3 · All 142 voice commands
+# Fritillo v1.4 · All 142 voice commands
 
 [Button guide](../README.md#button-guide) · [Dice](#choose-dice) · [Shortcuts](#shortcuts) · [Pairing and games](#pairing-and-games) · [Bids](#liars-dice)
 

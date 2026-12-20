@@ -304,7 +304,9 @@ void benchDice(){
 }
 #include "shake_gate.h"
 ShakeGate gate;
+#include "roll_audio.h"
 void roll(const char* cause){
+  rollAudio::pending=false;
   if(rolling||!armed)return;
   if(gameMode&&gameMode!=3){holds::reset();countDice=2;sides=6;keep=0;if(finished())pointsA=pointsB=0;}
   holds::enabled=false;holds::cursor=-1;
@@ -337,6 +339,7 @@ void motion(uint32_t now,float g){
     shaking=true;motionAt=now;
   }
   if(!following && rolling && lastTick<20 && shaking && fabsf(g-1)>0.30f){
+    if(braking)Serial.printf("toss resume ms=%u brake_ms=%u\n",now,now-brakeAt);
     motionAt=now;shaking=true;braking=false;
   }
 }
@@ -354,6 +357,7 @@ void animate(uint32_t now){
     // Bridge the pauses between strokes. A fresh stroke cancels braking.
     if(!braking && now-motionAt>=240){
       braking=true;brakeAt=now;
+      rollAudio::play(rollAudio::clack);
       for(int i=0;i<countDice;i++)brakePhase[i]=phase[i];
     }
     float k=braking?min(1.f,(now-brakeAt)/440.f):0;
@@ -364,7 +368,11 @@ void animate(uint32_t now){
                            :(now-spinAt)*(7+i)/600.f;
       float next=braking?brakePhase[i]+advance:old+advance;
       if(int(next)!=int(old)){
-        if((holds::mask&((1u<<i)-1))==((1u<<i)-1)){if(feel::enabled)feel::hit(0);else sound(340+esp_random()%650,22);}
+        // Leave the release clack clear of tumble ticks. Face updates continue.
+        if((!braking||now-brakeAt>=68) &&
+           (holds::mask&((1u<<i)-1))==((1u<<i)-1)){
+          if(feel::enabled)feel::hit(0);else sound(340+esp_random()%650,22);
+        }
         seq[i][(int(next)+1)%(7+i)]=randomDie();
       }
       phase[i]=fmodf(next,float(7+i));
@@ -384,15 +392,15 @@ void animate(uint32_t now){
     spinReport();fresh=false;landAt=now; if(!shaking)for(int i=0;i<countDice;i++)if(!holds::locked(i))dice[i]=seq[i][7+i];
     if(gameMode==3){
       lastTick=20;armed=false;
-      if(feel::enabled)feel::hit(2);else sound(784,90);
+      rollAudio::land(now);
       pairing::landed();return;
     }
     pairing::landed();
-    if(feel::enabled)feel::hit(2);else sound(crit()?1319:784,90);lastTick=20;render();
+    rollAudio::land(now);lastTick=20;render();
     Serial.print("landed");for(int i=0;i<countDice;i++)Serial.printf(" %d",dice[i]);Serial.println();
   }
   ms=800+int(now-landAt);
-  if(ms>=930&&lastTick==20){sound(crit()?2093:countDice==2&&dice[0]==dice[1]?1568:1175,145);lastTick++;}
+  if(ms>=930&&lastTick==20)lastTick++;
   if(ms<2300){
     if(crit()){
       int r=(ms-800)/16%60;
@@ -475,6 +483,7 @@ void choose(int id,bool confirmed=false){
 #include "guide.h"
 #endif
 void listen(){
+  rollAudio::pending=false;
   if(!voiceReady()){banner("VOICE OFF","CHECK MODEL");return;}
   M5.Speaker.stop();M5.Speaker.end();
   int used=0;
@@ -565,6 +574,7 @@ void setup(){
 }
 void loop(){
   feel::update();
+  rollAudio::update();
   M5.update();
   uint32_t now=millis();
   int c=Serial.available()?Serial.read():0;
@@ -598,7 +608,7 @@ void loop(){
   
   if(c=='?'&&gameMode==3)pairing::bluff::status();
   if(c=='?'&&gameMode!=3){holds::status();stats();Serial.printf("poly=%d dt=%d aa=%d\n",poly::atlas!=nullptr,sides,aa::tiles!=nullptr);}
-  if(c=='?')Serial.printf("Fritillo v1.3 model=V6.1-standalone policy=coverage font=Manrope logo=DicePair shake_ms=60 board=%d LCD=%dx%d imu=%d g=%.2f armed=%d speaker=%d muted=%d rolls=%d notes=%d heap=%u\n",
+  if(c=='?')Serial.printf("Fritillo v1.4 model=V6.1-standalone policy=coverage font=Manrope logo=DicePair shake_ms=60 board=%d LCD=%dx%d imu=%d g=%.2f armed=%d speaker=%d muted=%d rolls=%d notes=%d heap=%u\n",
     int(M5.getBoard()),int(M5.Display.width()),int(M5.Display.height()),M5.Imu.isEnabled(),gravity,armed,M5.Speaker.isEnabled(),muted,rolls,notes,unsigned(ESP.getFreeHeap()));
   if(c=='?')Serial.printf("voice=%d loaded=%d/%d psram=%u mode=%s\n",voiceReady(),loaded,phrases,unsigned(ESP.getFreePsram()),modeName().c_str());
 #ifdef TUMBLE_AUDIO_TEST

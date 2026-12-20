@@ -10,13 +10,15 @@ Your nephew looks you straight in the eye and says **“three fives.”** You ha
 
 **[Pair your Sticks](#play-together)** · **[Learn Liar’s Dice in pictures](#liars-dice)** · [Playing solo?](#your-first-roll) · **[Button guide](#button-guide)** · **[All 142 voice commands](docs/voice.md)**
 
-**[Download Fritillo v1.3 free for StickS3](https://github.com/Doncuppjr/Fritillo/releases/download/v1.3/Fritillo-v1.3-StickS3.bin)** · [Install in your browser](FLASH.md) · [Release notes and checksums](https://github.com/Doncuppjr/Fritillo/releases/tag/v1.3)
+**[Download Fritillo v1.4 free for StickS3](https://github.com/Doncuppjr/Fritillo/releases/download/v1.4/Fritillo-v1.4-StickS3.bin)** · [Install in your browser](FLASH.md) · [Release notes and checksums](https://github.com/Doncuppjr/Fritillo/releases/tag/v1.4)
 
 | Shake to roll | Call their bluff |
 | --- | --- |
 | ![Animated dice rolling in Bone and Jewel colors](docs/roll.gif) | ![Liar’s Dice reveal preview with an angel, a devil and only two of the three claimed fives](docs/reveal.png) |
 
 The game is free and open source. You’ll need an **M5Stack StickS3 (K150)** and a USB-C data cable to install it. Back up your Stick first because installation replaces its firmware and settings. Once installed, play offline without a phone, account or Wi-Fi.
+
+**New in v1.4 · Try a fake toss.** Shake, pause for the clack, then flick again before the dice land. Keep the roll going as long as you like. Chip Stack plays only when the dice settle.
 
 ## Button guide
 
@@ -157,7 +159,7 @@ Choose **one through eight** D4, D6, D8, D10, D12 or D20 dice, or a single D100.
 
 Voice V6.1 checks how much of your phrase matches a command and whether the words are in order. It can ask you to try again when a request sounds incomplete. Browse [all 142 voice commands by group](docs/voice.md) or download the [command list as CSV](docs/commands.csv).
 
-Fritillo v1.3 recognizes all 142 commands directly on the Stick without MultiNet. Confirm a pairing or game command with blue **A** or cancel with charcoal **B**. Ordinary play needs no phone, account or network. Recognition varies by voice and room. Optional microphone development modes are separate from play.
+Fritillo v1.4 recognizes all 142 commands directly on the Stick without MultiNet. Confirm a pairing or game command with blue **A** or cancel with charcoal **B**. Ordinary play needs no phone, account or network. Recognition varies by voice and room. Optional microphone development modes are separate from play.
 
 ## Build from source
 
