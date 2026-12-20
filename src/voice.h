@@ -183,7 +183,7 @@ int decodeVoice(int samples){
   uint32_t netStart=micros();
   int raw=diceNet::infer();
   int id=diceNet::command(raw,bluffVoice);
-  Serial.printf("V4 us=%u reject=%d\n",unsigned(micros()-netStart),id==0);
+  Serial.printf("V5.2 us=%u reject=%d\n",unsigned(micros()-netStart),id==0);
   // Mode gating rejects out-of-context speech. Every bid still has an A preview.
   if(!id)return 0;
   if(bluffVoice&&id<=61)return id;

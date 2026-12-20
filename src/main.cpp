@@ -198,7 +198,7 @@ void render(float spin=-1){
     auto dst=poly::canvas();
     int edge=roundf(135*max(0.f,1-layout*3));
     std::fill_n(dst,240*edge,__builtin_bswap16(bg));
-    memcpy(dst+edge*240,table::cloth+240*edge,(135-edge)*480);
+    table::drawCloth(dst,edge);
     if(fairLink&&layout>.97f)seal(12,12);
     if(gameMode){
       String score=String(pointsA)+" - "+String(pointsB);
@@ -593,7 +593,7 @@ void loop(){
   
   if(c=='?'&&gameMode==3)pairing::bluff::status();
   if(c=='?'&&gameMode!=3){holds::status();stats();Serial.printf("poly=%d dt=%d aa=%d\n",poly::atlas!=nullptr,sides,aa::tiles!=nullptr);}
-  if(c=='?')Serial.printf("Fritillo v1.1 model=V4-ff8ac618 policy=V4 font=Manrope logo=DicePair shake_ms=60 board=%d LCD=%dx%d imu=%d g=%.2f armed=%d speaker=%d muted=%d rolls=%d notes=%d heap=%u\n",
+  if(c=='?')Serial.printf("Fritillo v1.2 model=V5.2-3858f5c0 policy=coverage font=Manrope logo=DicePair shake_ms=60 board=%d LCD=%dx%d imu=%d g=%.2f armed=%d speaker=%d muted=%d rolls=%d notes=%d heap=%u\n",
     int(M5.getBoard()),int(M5.Display.width()),int(M5.Display.height()),M5.Imu.isEnabled(),gravity,armed,M5.Speaker.isEnabled(),muted,rolls,notes,unsigned(ESP.getFreeHeap()));
   if(c=='?')Serial.printf("voice=%d loaded=%d/%d psram=%u mode=%s\n",v3Ready(),loaded,phrases,unsigned(ESP.getFreePsram()),modeName().c_str());
 #ifdef TUMBLE_AUDIO_TEST

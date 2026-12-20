@@ -107,7 +107,7 @@ static void row(int n,int y,bool opponent,bool reveal){
 }
 static void paint(){
   if(rolling)return;
-  memcpy(screen.getBuffer(),table::cloth,64800);
+  table::drawCloth((uint16_t*)screen.getBuffer(),0);
   for(int i=0;i<24;i++)memcpy((uint16_t*)screen.getBuffer()+240*(i+7)+29,unbranded[i],204);
   if(review.value){
     title(review.outgoing?"BID SENT":"HEARD THIS?",22,20,yellow);

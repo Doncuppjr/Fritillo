@@ -1,4 +1,4 @@
-# Install Fritillo v1.1 on the M5Stack StickS3
+# Install Fritillo v1.2 on the M5Stack StickS3
 
 You need a [StickS3 (K150)](https://docs.m5stack.com/en/core/StickS3), a USB-C **data** cable and a computer. This image is for the StickS3 only. Do not use it on a StickC, StickC Plus or another ESP32 board.
 
@@ -6,7 +6,7 @@ You need a [StickS3 (K150)](https://docs.m5stack.com/en/core/StickS3), a USB-C *
 
 ## Flash in a browser
 
-1. Download [Fritillo-v1.1-StickS3.bin](https://github.com/Doncuppjr/Fritillo/releases/download/v1.1/Fritillo-v1.1-StickS3.bin). Keep the file as a .bin.
+1. Download [Fritillo-v1.2-StickS3.bin](https://github.com/Doncuppjr/Fritillo/releases/download/v1.2/Fritillo-v1.2-StickS3.bin). Keep the file as a .bin.
 2. Connect the StickS3 to your computer. Hold the power button until the green LED blinks, then release it. Close any serial monitors.
 3. Open [Espressif ESP Tool](https://espressif.github.io/esptool-js/) in desktop Chrome or Edge. In the **Program** section, choose **Connect** and select the Stick's USB serial port. Check that the chip is ESP32-S3.
 4. Use one file row. Set **Flash Address** to **`0x0`** and choose the downloaded .bin. Leave mode, frequency and size on Keep. Leave **Erase all** unchecked.
@@ -18,7 +18,7 @@ If the port does not appear, try a different data cable and repeat step 2. If wr
 
 Look for the animated Fritillo title and two dice marked F. Tap A or shake to roll. The result stays locked. Hold A for 0.6 seconds until the F returns, then release it. Hold B, say “two dee twenty” and release B. Check the selection and roll again.
 
-[Full controls and voice commands](https://github.com/Doncuppjr/Fritillo/tree/v1.1#choose-your-dice)
+[Full controls and voice commands](https://github.com/Doncuppjr/Fritillo/tree/v1.2#choose-your-dice)
 
 ## Optional command line
 
@@ -26,17 +26,17 @@ With Python and esptool 5, run the following in the download folder. Replace POR
 
 ```sh
 python -m pip install "esptool>=5,<6"
-python -m esptool --chip esp32s3 --port PORT write-flash 0x0 Fritillo-v1.1-StickS3.bin
+python -m esptool --chip esp32s3 --port PORT write-flash 0x0 Fritillo-v1.2-StickS3.bin
 ```
 
 The full image starts at **0x0**. The application-only address 0x10000 is incorrect for this file.
 
 ## Multiplayer
 
-Flash this same release on both Sticks. Say “Pair up” on both, bump twice, compare codes and press A on each. [Play Liar’s Dice](https://github.com/Doncuppjr/Fritillo/tree/v1.1#liars-dice).
+Flash this same release on both Sticks. Say “Pair up” on both, bump twice, compare codes and press A on each. [Play Liar’s Dice](https://github.com/Doncuppjr/Fritillo/tree/v1.2#liars-dice).
 
 ## Verify your download
 
-The file is 8,004,832 bytes. Compare its SHA-256 digest to [SHA256SUMS.txt](https://github.com/Doncuppjr/Fritillo/releases/download/v1.1/SHA256SUMS.txt). Use `Get-FileHash .\Fritillo-v1.1-StickS3.bin` in PowerShell or `shasum -a 256 Fritillo-v1.1-StickS3.bin` on macOS.
+The file is 8,004,832 bytes. Compare its SHA-256 digest to [SHA256SUMS.txt](https://github.com/Doncuppjr/Fritillo/releases/download/v1.2/SHA256SUMS.txt). Use `Get-FileHash .\Fritillo-v1.2-StickS3.bin` in PowerShell or `shasum -a 256 Fritillo-v1.2-StickS3.bin` on macOS.
 
-Fritillo's original code and artwork are GPL-2.0-only. See the [v1.1 source and license](https://github.com/Doncuppjr/Fritillo/tree/v1.1), [Manrope notice](https://github.com/Doncuppjr/Fritillo/blob/v1.1/OFL.txt) and [ESP-SR notice](https://github.com/Doncuppjr/Fritillo/blob/v1.1/ESP-SR-LICENSE.txt).
+Fritillo's original code and artwork are GPL-2.0-only. See the [v1.2 source and license](https://github.com/Doncuppjr/Fritillo/tree/v1.2), [Manrope notice](https://github.com/Doncuppjr/Fritillo/blob/v1.2/OFL.txt) and [ESP-SR notice](https://github.com/Doncuppjr/Fritillo/blob/v1.2/ESP-SR-LICENSE.txt).

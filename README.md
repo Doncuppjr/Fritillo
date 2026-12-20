@@ -6,7 +6,7 @@ After the holiday dishes are cleared, hand someone a StickS3 and ask them to sha
 
 With one Stick, you’ve got a pocketful of dice for family game night. With two, you can find out who in the family has the best poker face.
 
-**[Download Fritillo v1.1 free for StickS3](https://github.com/Doncuppjr/Fritillo/releases/download/v1.1/Fritillo-v1.1-StickS3.bin)** · [Install in your browser](FLASH.md) · [Release notes and checksums](https://github.com/Doncuppjr/Fritillo/releases/tag/v1.1)
+**[Download Fritillo v1.2 free for StickS3](https://github.com/Doncuppjr/Fritillo/releases/download/v1.2/Fritillo-v1.2-StickS3.bin)** · [Install in your browser](FLASH.md) · [Release notes and checksums](https://github.com/Doncuppjr/Fritillo/releases/tag/v1.2)
 
 | Shake to roll | Call their bluff |
 | --- | --- |
@@ -82,7 +82,9 @@ The gold check indicates a matching signed release and a paired session. Both St
 | Double-tap B | Toggle sound |
 | Press B, then immediately press A while B is down | Switch between Bone and Jewel before voice capture starts. The theme is saved. |
 
-The V4 classifier and MultiNet fallback run on the Stick. Ordinary play needs no phone, account or network. Recognition varies by voice and room. Optional microphone development modes are separate from play.
+Voice V5.2 checks how much of your phrase matches a command and whether the words are in order. It can ask you to try again when a request sounds incomplete. See the [142 spoken commands](docs/commands.csv).
+
+The Voice V5.2 classifier and MultiNet fallback run on the Stick. Ordinary play needs no phone, account or network. Recognition varies by voice and room. Optional microphone development modes are separate from play.
 
 ## Build from source
 

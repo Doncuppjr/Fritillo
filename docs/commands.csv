@@ -1,0 +1,143 @@
+model_index,spoken,action,normal_id,liars_id,count,face_or_sides,form
+0,one dee four,1D4,1,,1,4,notation
+1,dee four,1D4,2,,1,4,notation
+2,one dee six,1D6,3,,1,6,notation
+3,dee six,1D6,4,,1,6,notation
+4,one dee eight,1D8,5,,1,8,notation
+5,dee eight,1D8,6,,1,8,notation
+6,one dee ten,1D10,7,,1,10,notation
+7,dee ten,1D10,8,,1,10,notation
+8,one dee twelve,1D12,9,,1,12,notation
+9,dee twelve,1D12,10,,1,12,notation
+10,one dee twenty,1D20,11,,1,20,notation
+11,dee twenty,1D20,12,,1,20,notation
+12,one dee one hundred,1D100,13,,1,100,notation
+13,dee one hundred,1D100,14,,1,100,notation
+14,two dice,2D6,15,,2,6,dice
+15,two dee four,2D4,16,,2,4,notation
+16,two dee six,2D6,17,,2,6,notation
+17,two dee eight,2D8,18,,2,8,notation
+18,two dee ten,2D10,19,,2,10,notation
+19,two dee twelve,2D12,20,,2,12,notation
+20,two dee twenty,2D20,21,,2,20,notation
+21,three dice,3D6,22,,3,6,dice
+22,three dee four,3D4,23,,3,4,notation
+23,three dee six,3D6,24,,3,6,notation
+24,three dee eight,3D8,25,,3,8,notation
+25,three dee ten,3D10,26,,3,10,notation
+26,three dee twelve,3D12,27,,3,12,notation
+27,three dee twenty,3D20,28,,3,20,notation
+28,four dice,4D6,29,,4,6,dice
+29,four dee four,4D4,30,,4,4,notation
+30,four dee six,4D6,31,,4,6,notation
+31,four dee eight,4D8,32,,4,8,notation
+32,four dee ten,4D10,33,,4,10,notation
+33,four dee twelve,4D12,34,,4,12,notation
+34,four dee twenty,4D20,35,,4,20,notation
+35,five dice,5D6,36,,5,6,dice
+36,five dee four,5D4,37,,5,4,notation
+37,five dee six,5D6,38,,5,6,notation
+38,five dee eight,5D8,39,,5,8,notation
+39,five dee ten,5D10,40,,5,10,notation
+40,five dee twelve,5D12,41,,5,12,notation
+41,five dee twenty,5D20,42,,5,20,notation
+42,six dice,6D6,43,,6,6,dice
+43,six dee four,6D4,44,,6,4,notation
+44,six dee six,6D6,45,,6,6,notation
+45,six dee eight,6D8,46,,6,8,notation
+46,six dee ten,6D10,47,,6,10,notation
+47,six dee twelve,6D12,48,,6,12,notation
+48,six dee twenty,6D20,49,,6,20,notation
+49,seven dice,7D6,50,,7,6,dice
+50,seven dee four,7D4,51,,7,4,notation
+51,seven dee six,7D6,52,,7,6,notation
+52,seven dee eight,7D8,53,,7,8,notation
+53,seven dee ten,7D10,54,,7,10,notation
+54,seven dee twelve,7D12,55,,7,12,notation
+55,seven dee twenty,7D20,56,,7,20,notation
+56,eight dice,8D6,57,,8,6,dice
+57,eight dee four,8D4,58,,8,4,notation
+58,eight dee six,8D6,59,,8,6,notation
+59,eight dee eight,8D8,60,,8,8,notation
+60,eight dee ten,8D10,61,,8,10,notation
+61,eight dee twelve,8D12,62,,8,12,notation
+62,eight dee twenty,8D20,63,,8,20,notation
+63,single die,1D6,64,,1,6,shortcut
+64,yahtzee,5D6,65,,5,6,shortcut
+65,farkle,6D6,66,,6,6,shortcut
+66,percentile,1D100,67,,1,100,shortcut
+67,advantage,ADV,68,,2,20,shortcut
+68,disadvantage,DIS,69,,2,20,shortcut
+69,fireball,8D6,70,,8,6,shortcut
+70,twenty sided die,1D20,71,,1,20,shortcut
+71,five dice game,5D6,72,,5,6,shortcut
+72,yacht see,5D6,73,,5,6,shortcut
+73,dragon,1D20,74,,1,20,shortcut
+74,dozen,1D12,75,,1,12,shortcut
+75,pair up,pair up,76,,0,0,control
+76,leave table,leave table,77,63,0,0,control
+77,high roll,high roll,78,,0,0,control
+78,seven eleven,seven eleven,79,,0,0,control
+79,free roll,free roll,80,62,0,0,control
+80,liars dice,liars dice,81,,0,0,control
+81,one one,bid 1x1,,1,1,1,bid
+82,one two,bid 1x2,,2,1,2,bid
+83,one three,bid 1x3,,3,1,3,bid
+84,one four,bid 1x4,,4,1,4,bid
+85,one five,bid 1x5,,5,1,5,bid
+86,one six,bid 1x6,,6,1,6,bid
+87,two ones,bid 2x1,,7,2,1,bid
+88,two twos,bid 2x2,,8,2,2,bid
+89,two threes,bid 2x3,,9,2,3,bid
+90,two fours,bid 2x4,,10,2,4,bid
+91,two fives,bid 2x5,,11,2,5,bid
+92,two sixes,bid 2x6,,12,2,6,bid
+93,three ones,bid 3x1,,13,3,1,bid
+94,three twos,bid 3x2,,14,3,2,bid
+95,three threes,bid 3x3,,15,3,3,bid
+96,three fours,bid 3x4,,16,3,4,bid
+97,three fives,bid 3x5,,17,3,5,bid
+98,three sixes,bid 3x6,,18,3,6,bid
+99,four ones,bid 4x1,,19,4,1,bid
+100,four twos,bid 4x2,,20,4,2,bid
+101,four threes,bid 4x3,,21,4,3,bid
+102,four fours,bid 4x4,,22,4,4,bid
+103,four fives,bid 4x5,,23,4,5,bid
+104,four sixes,bid 4x6,,24,4,6,bid
+105,five ones,bid 5x1,,25,5,1,bid
+106,five twos,bid 5x2,,26,5,2,bid
+107,five threes,bid 5x3,,27,5,3,bid
+108,five fours,bid 5x4,,28,5,4,bid
+109,five fives,bid 5x5,,29,5,5,bid
+110,five sixes,bid 5x6,,30,5,6,bid
+111,six ones,bid 6x1,,31,6,1,bid
+112,six twos,bid 6x2,,32,6,2,bid
+113,six threes,bid 6x3,,33,6,3,bid
+114,six fours,bid 6x4,,34,6,4,bid
+115,six fives,bid 6x5,,35,6,5,bid
+116,six sixes,bid 6x6,,36,6,6,bid
+117,seven ones,bid 7x1,,37,7,1,bid
+118,seven twos,bid 7x2,,38,7,2,bid
+119,seven threes,bid 7x3,,39,7,3,bid
+120,seven fours,bid 7x4,,40,7,4,bid
+121,seven fives,bid 7x5,,41,7,5,bid
+122,seven sixes,bid 7x6,,42,7,6,bid
+123,eight ones,bid 8x1,,43,8,1,bid
+124,eight twos,bid 8x2,,44,8,2,bid
+125,eight threes,bid 8x3,,45,8,3,bid
+126,eight fours,bid 8x4,,46,8,4,bid
+127,eight fives,bid 8x5,,47,8,5,bid
+128,eight sixes,bid 8x6,,48,8,6,bid
+129,nine ones,bid 9x1,,49,9,1,bid
+130,nine twos,bid 9x2,,50,9,2,bid
+131,nine threes,bid 9x3,,51,9,3,bid
+132,nine fours,bid 9x4,,52,9,4,bid
+133,nine fives,bid 9x5,,53,9,5,bid
+134,nine sixes,bid 9x6,,54,9,6,bid
+135,ten ones,bid 10x1,,55,10,1,bid
+136,ten twos,bid 10x2,,56,10,2,bid
+137,ten threes,bid 10x3,,57,10,3,bid
+138,ten fours,bid 10x4,,58,10,4,bid
+139,ten fives,bid 10x5,,59,10,5,bid
+140,ten sixes,bid 10x6,,60,10,6,bid
+141,challenge,challenge,,61,0,0,control

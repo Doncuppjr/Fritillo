@@ -23,6 +23,10 @@ static void block(const int8_t *dw,float ds,const int8_t *w,float ws,const int8_
   }
   for(int t=0;t<16;t++)dense(tmp+t*80,80,80,w,ws,b,bs,a+t*80,true,true);
 }
+#include "coverage.h"
+#ifdef FRITILLO_EXPERIMENTAL_RESCUE
+#include "ending52.h"
+#endif
 int infer(){
   float means[40]={};
   for(int i=0;i<2560;i++)means[i%40]+=(int(input[i])-140)*(.60f/64);
@@ -53,7 +57,16 @@ int infer(){
     else if(v>second)second=v;
   }
   gap=top-second;
-  return score[142]>=bestPhrase || gap<MIN_GAP ? 0 : id;
+  float lead=bestPhrase-score[142];
+  if(gap<MIN_GAP)return 0;
+  bool pass=validPhrase(id,lead);
+  if(lead>0 && pass)return id;
+  #ifdef FRITILLO_EXPERIMENTAL_RESCUE
+  int offset=3*(id-1);
+  if(slots[offset+1]==10 && slots[offset+2]==1 && lead>=-2.f &&
+     evidence>=-1.f && gap>=1.f && matched>=8 && ordered && confirmsTwenty(means))return id;
+  #endif
+  return 0;
 }
 // infer returns 0 for reject or model_index + 1. Only route into the active grammar.
 static int command(int id,bool bluff){
