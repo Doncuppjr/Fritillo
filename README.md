@@ -8,7 +8,7 @@ Bump two StickS3s together twice to pair over Bluetooth. Shake yours and the dic
 
 Your nephew looks you straight in the eye and says **“three fives.”** You have one. Does he really have two more?
 
-**[Pair your Sticks](#play-together)** · **[Learn Liar’s Dice in pictures](#liars-dice)** · [Playing solo?](#your-first-roll)
+**[Pair your Sticks](#play-together)** · **[Learn Liar’s Dice in pictures](#liars-dice)** · [Playing solo?](#your-first-roll) · **[Button guide](#button-guide)** · **[All 142 voice commands](docs/voice.md)**
 
 **[Download Fritillo v1.3 free for StickS3](https://github.com/Doncuppjr/Fritillo/releases/download/v1.3/Fritillo-v1.3-StickS3.bin)** · [Install in your browser](FLASH.md) · [Release notes and checksums](https://github.com/Doncuppjr/Fritillo/releases/tag/v1.3)
 
@@ -17,6 +17,20 @@ Your nephew looks you straight in the eye and says **“three fives.”** You ha
 | ![Animated dice rolling in Bone and Jewel colors](docs/roll.gif) | ![Liar’s Dice reveal preview with an angel, a devil and only two of the three claimed fives](docs/reveal.png) |
 
 The game is free and open source. You’ll need an **M5Stack StickS3 (K150)** and a USB-C data cable to install it. Back up your Stick first because installation replaces its firmware and settings. Once installed, play offline without a phone, account or Wi-Fi.
+
+## Button guide
+
+**Blue A is on the front. Charcoal B is on the side.** In free roll, look at the dice before pressing A.
+
+| What you see | What to do | What happens |
+| --- | --- | --- |
+| **F** on the dice | **Tap A** or shake | Roll the ready dice. Keep shaking to keep them tumbling. |
+| Result and total | **Tilt** toward a die, then **tap A** | Lock the selected die. A glow marks it. Select it and tap again to unlock. |
+| Finished choosing dice | **Hold A** for 0.6 seconds, then **release** | Rearm the unlocked dice. The F returns. Nothing rolls yet. |
+| Ready for the next roll | **Tap A** or shake again | Only the dice marked F reroll. |
+| Want different dice | **Hold B**, wait for **LISTENING**, speak, then **release B** | Try “two dee twenty.” If asked, tap **A** to confirm or **B** to try again. |
+
+[How to keep a die](#hold-and-reroll) · [Sound and colors](#other-controls) · [Liar’s Dice buttons](docs/voice.md#bidding-buttons) · [Voice commands by group](docs/voice.md)
 
 ## Play together
 
@@ -107,7 +121,9 @@ If you’re giving a StickS3 as a gift, [load the game](FLASH.md) before you wra
 
 ## Choose your dice
 
-Hold the side **B** button until the microphone opens. Speak one short command, then release B. Say the letter D as “dee.” Check the selection and use the on-screen choices if the recognizers disagree. Selecting dice leaves the roll lock in place. Hold A if needed.
+**[Dice and shortcuts](docs/voice.md#choose-dice)** · **[Pairing and games](docs/voice.md#pairing-and-games)** · **[Bids and challenges](docs/voice.md#liars-dice)**
+
+Hold the side **B** button until the microphone opens. Speak one short command, then release B. Say the letter D as “dee.” Check the selection and tap **A** to confirm or **B** to retry if prompted. Selecting dice leaves the roll lock in place. Hold A if needed.
 
 | Say | What you get |
 | --- | --- |
@@ -123,7 +139,13 @@ Choose **one through eight** D4, D6, D8, D10, D12 or D20 dice, or a single D100.
 
 ## Hold and reroll
 
-After a solo roll, tilt the Stick toward a die and tap A to hold it. The glow marks held dice. Tap again to release. Hold A to rearm the remaining dice, then shake or tap A to reroll.
+**Rolled a six and a two? Keep the six.** Wait for the total, then lower the end of the Stick nearest the six. When the six is selected, give **A** a short press. The glow stays on the six when you move the selection.
+
+**Hold A** until the two becomes an **F**, then let go. **Tap A** or shake. The six stays put while the other die rolls.
+
+- With three or more dice, tilt left or right to move along a row and up or down to change rows.
+- To unlock one die, select it and tap **A** again before rearming. If you lock every die, holding **A** clears all locks and rearms the whole set.
+- Locking works in free roll with two or more dice. In Liar’s Dice, **A** handles your cup, bids and challenges.
 
 ## Other controls
 
@@ -133,7 +155,7 @@ After a solo roll, tilt the Stick toward a die and tap A to hold it. The glow ma
 | Double-tap B | Toggle sound |
 | Press B, then immediately press A while B is down | Switch between Bone and Jewel before voice capture starts. The theme is saved. |
 
-Voice V6.1 checks how much of your phrase matches a command and whether the words are in order. It can ask you to try again when a request sounds incomplete. See the [142 spoken commands](docs/commands.csv).
+Voice V6.1 checks how much of your phrase matches a command and whether the words are in order. It can ask you to try again when a request sounds incomplete. Browse [all 142 voice commands by group](docs/voice.md) or download the [command list as CSV](docs/commands.csv).
 
 Fritillo v1.3 recognizes all 142 commands directly on the Stick without MultiNet. Confirm a pairing or game command with blue **A** or cancel with charcoal **B**. Ordinary play needs no phone, account or network. Recognition varies by voice and room. Optional microphone development modes are separate from play.
 
