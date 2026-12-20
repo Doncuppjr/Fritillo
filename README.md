@@ -1,16 +1,31 @@
-# Fritillo
+# Fritillo — Free dice roller and Liar’s Dice for M5Stack StickS3
 
-**A pocket dice roller for the M5Stack StickS3.** Say “two dee twenty,” shake the Stick, and listen to the dice tumble. Stop shaking and the dice land flat. They pull back onto green felt so everyone at the table can see the roll and the total.
+**Everyone’s an angel until someone counts the fives.**
 
-![Fritillo title screen with two bone-colored dice](docs/title.png)
+After the holiday dishes are cleared, hand someone a StickS3 and ask them to shake it. The dice rattle and tumble until the shaking stops. Then the whole table leans in to see what landed.
 
-**Ready to play?** [Download v1.1](https://github.com/Doncuppjr/Fritillo/releases/tag/v1.1) and follow the [browser flashing guide](FLASH.md). No compiling required.
+With one Stick, you’ve got a pocketful of dice for family game night. With two, you can find out who in the family has the best poker face.
 
-## Why we made it
+**[Download Fritillo v1.1 free for StickS3](https://github.com/Doncuppjr/Fritillo/releases/download/v1.1/Fritillo-v1.1-StickS3.bin)** · [Install in your browser](FLASH.md) · [Release notes and checksums](https://github.com/Doncuppjr/Fritillo/releases/tag/v1.1)
 
-Fritillo started as a dice project for my nephews. We wanted the fun of a handful of dice in something small enough to carry in a pocket. A button could give us a number, but the part we loved was the rattle, the last bounce, and the moment everyone leans in to see what landed.
+| Shake to roll | Call their bluff |
+| --- | --- |
+| ![Animated dice rolling in Bone and Jewel colors](docs/roll.gif) | ![Liar’s Dice reveal preview with an angel, a devil and only two of the three claimed fives](docs/reveal.png) |
 
-That shaped the controls. The dice keep tumbling for as long as you shake. The result stays put when you pass the Stick around. And if a game calls for eight six-sided dice, you can just ask for a fireball.
+The game is free and open source. You’ll need an **M5Stack StickS3 (K150)** and a USB-C data cable to install it. Back up your Stick first because installation replaces its firmware and settings. Once installed, play offline without a phone, account or Wi-Fi.
+
+## What are we playing tonight?
+
+- **A family board game** — Say “two dice,” shake, and pass it around. The result stays put even if someone bumps the table.
+- **A game of five dice** — Say “five dice game,” tilt toward the dice you want to keep, and tap A to hold each one. Reroll the rest and keep score on paper.
+- **A tabletop RPG** — Say “advantage” for two D20s or “fireball” for eight D6s. Fritillo does the math. You describe the damage.
+- **[Liar’s Dice for two](#play-together)** — Each player rolls in secret on their own Stick. Your opponent says “three fives.” You have one. Do you raise the bid or call their bluff? When the hands are revealed, you’re the angel on your screen. Somehow, they’re the angel on theirs.
+
+## Why I made Fritillo
+
+I started Fritillo for my nephews. I wanted to fit a handful of dice into something they could carry in a pocket. The part I kept coming back to was that last little bounce, when everyone’s watching and the roll could still go either way.
+
+If you’re giving a StickS3 as a gift, [load the game](FLASH.md) before you wrap it. Leave a note in the box that says **“Shake me.”**
 
 ## Your first roll
 
@@ -55,13 +70,11 @@ Install the same signed release on both Sticks. Hold B, say **“Pair up”** an
 4. Raise the bid or say **“Challenge”** and press A. Both hands appear with matches outlined in gold. The angel is always you. The devil is always your opponent. Whoever loses the challenge loses a die.
 5. Press A for the next round. Say **“Free roll”** to return to shared dice.
 
-| Check the bid | Reveal preview |
-| --- | --- |
-| ![Accept or retry a bid](docs/review.png) | ![Two fives found across two hands](docs/reveal.png) |
+![Check the wording of a spoken bid before accepting it](docs/review.png)
 
 The gold check indicates a matching signed release and a paired session. Both Sticks check the roll proofs. This is a tabletop fairness aid. Without locked hardware, the badge cannot guarantee what a modified device is running.
 
-### Other controls
+## Other controls
 
 | Gesture while idle | Action |
 | --- | --- |
@@ -71,7 +84,7 @@ The gold check indicates a matching signed release and a paired session. Both St
 
 The V4 classifier and MultiNet fallback run on the Stick. Ordinary play needs no phone, account or network. Recognition varies by voice and room. Optional microphone development modes are separate from play.
 
-## Build and install
+## Build from source
 
 **Use the [signed release](FLASH.md) for multiplayer.** Local builds support solo play. The stock pairing code requires a release signature. Installing a local build replaces the signed application. Reinstall the published image on both players’ devices to restore matching release IDs.
 
