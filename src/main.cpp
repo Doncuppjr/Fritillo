@@ -1,3 +1,4 @@
+#define TUMBLE_AUDIO_TEST
 #define TUMBLE_ENROLL
 
 
@@ -13,7 +14,72 @@ int lastTick=-1, notes=0,rolls=0;
 void sound(int hz,int ms){
   if(!muted && M5.Speaker.tone(hz,ms)) notes++;
 }
+namespace feel {
+bool enabled=true;
+int center=750;
+uint32_t until=0;
+void update(){
+  if(until&&int32_t(millis()-until)>=0){M5.Speaker.setVolume(115);until=0;}
+}
+// Separate buffers so the audio task never reads a sample being synthesized.
+void hit(int kind){
+  if(muted)return;
+  static int16_t pcm[2][1440];
+  static int side=0;
+  auto dst=pcm[side^=1];
+  int n=kind==2?1440:kind==1?560:320;
+  float phase=0;
+  for(int i=0;i<n;i++){
+    float t=i/16.f;
+    float u=kind==2&&t>=48?t-48:t;
+    float env=min(1.f,u/1.2f)*min(1.f,(n-i)/48.f);
+    if(kind==2)env*=t<48?min(1.f,(48-t)/5.f)*expf(-u/135):.87f*expf(-u/56);
+    else env*=expf(-u/(kind?17:10));
+    float f=kind==2?center+10-20*u/48:center+20-105*u/(kind?35:20);
+    phase+=f*(6.2831853f/16000);
+    dst[i]=int16_t(31800*env*sinf(phase));
+  }
+  M5.Speaker.setVolume(kind==2?180:kind==1?175:155);
+  until=millis()+n/16+12;
+  if(M5.Speaker.playRaw(dst,n,16000,false,1,0,true))notes++;
+}
+void test(){
+  auto& bus=M5.In_I2C;
+  auto reg=[&](uint8_t r){return bus.readRegister8(0x68,r,400000);};
+  if(reg(0)!=0x24||muted)return;
+  int old=reg(0x40),range=reg(0x41)&3;
+  bus.writeRegister8(0x68,0x40,0xac,400000);delay(40);
+  for(int k=0;k<9;k++){
+    int mode=k%3;
+    if(mode==1)sound(784,90);
+    if(mode==2)hit(2);
+    delay(10);
+    double sum[3]={},ss=0;int n=0;uint32_t start=micros();
+    while(micros()-start<80000){
+      int16_t a[3];
+      if(!bus.readRegister(0x68,0x0c,(uint8_t*)a,6,400000))continue;
+      for(int j=0;j<3;j++){sum[j]+=a[j];ss+=double(a[j])*a[j];}
+      n++;
+    }
+    for(double v:sum)ss-=v*v/n;
+    Serial.printf("feel mode=%d hz=%d mg=%.3f\n",mode,center,1000.0*(2<<range)/32768*sqrt(ss/n));
+    delay(160);update();
+  }
+  bus.writeRegister8(0x68,0x40,old,400000);delay(30);quiet=millis();
+}
+}
 int sides=6,keep=0;
+int gameMode=0,pointsA=0,pointsB=0;
+bool following=false,leftPlayer=false;
+bool fairLink=false;
+static void seal(int x,int y){
+  screen.fillCircle(x,y,8,0x10c6);
+  screen.drawCircle(x,y,8,yellow);
+  screen.drawLine(x-4,y,x-1,y+3,yellow);screen.drawLine(x-1,y+3,x+4,y-3,yellow);
+  screen.drawLine(x-4,y+1,x-1,y+4,yellow);screen.drawLine(x-1,y+4,x+4,y-2,yellow);
+}
+namespace pairing {static bool awaiting();static void beginThrow(bool);static void landed();}
+bool finished(){return pointsA>=3||pointsB>=3;}
 String modeName(){
   if(keep)return keep>0?"ADVANTAGE":"DISADVANTAGE";
   return String(countDice)+"D"+String(sides);
@@ -116,6 +182,7 @@ void face(int n,int i,int x,int y,int w,int h){
 uint32_t motionAt,landAt,spinAt,brakeAt;
 bool shaking=false,braking=false;
 float phase[8],brakePhase[8];
+#include "holds.h"
 #include "resin_draw.h"
 #include "poly_draw.h"
 bool classicTest=false;
@@ -132,7 +199,13 @@ void render(float spin=-1){
     int edge=roundf(135*max(0.f,1-layout*3));
     std::fill_n(dst,240*edge,__builtin_bswap16(bg));
     memcpy(dst+edge*240,table::cloth+240*edge,(135-edge)*480);
-    typeface::draw(muted?"MUTE":modeName().c_str(),194,19-shift,3,88,16,0xffba,true);
+    if(fairLink&&layout>.97f)seal(12,12);
+    if(gameMode){
+      String score=String(pointsA)+" - "+String(pointsB);
+      typeface::draw(score.c_str(),194,19-shift,3,86,16,0xffba,true);
+      bool win=gameMode==2?pointsA==3:(leftPlayer?pointsA:pointsB)==3;
+      typeface::draw(finished()?(win?"WIN":"LOSS"):gameMode==2?"HIT / MISS":leftPlayer?"YOU LEFT":"YOU RIGHT",194,117-shift,2,85,13,0xffba,true);
+    }else typeface::draw(muted?"MUTE":modeName().c_str(),194,19-shift,3,88,16,0xffba,true);
     int cx=194+roundf((1-layout)*82);
     if(crit()||keep)typeface::draw(crit()?"NAT 20!":"KEEP",cx,48,2,82,14,0xffba,true);
   }
@@ -156,39 +229,45 @@ void render(float spin=-1){
       x=(240-int(layout*90)-rowCount*(w+2))/2+1+(i%cols)*(w+2);
       y=67+roundf(11*layout)-(w+1)+(i/cols)*(w+2);
     }
+    const bool held=holds::locked(i);
+    const bool blank=fresh&&!held;
+    const float turn=held?-1:spin;
     if(sides!=6&&stream){
       if(first==0){
-        float q=spin<0?0:shaking?phase[i]:spin*(7+i);
+        float q=turn<0?0:shaking?phase[i]:turn*(7+i);
         int j=min(6+i,int(q));
         int step=constrain(int((q-j)*poly::steps+.5f),0,poly::steps);
-        pieces[i].prepare(i,x,y,w,step,spin<0?(fresh?0:dice[i]):seq[i][j],spin<0?dice[i]:seq[i][j+1]);
+        pieces[i].prepare(i,x,y,w,step,turn<0?(blank?0:dice[i]):seq[i][j],turn<0?dice[i]:seq[i][j+1]);
       }
       pieces[i].draw(first,first+band);
+      holds::mark(i,x,y,w,first,first+band);
       continue;
     }
     if(sides==6&&!classicTest){
-      if(spin<0&&aa::available(w))aa::cube(i,x,y,w,dice[i],first,first+band);
-      else if(spin<0)drawResin(i,x,y,w,fresh?0:dice[i],0,0,first,first+band);
+      if(turn<0&&aa::available(w))aa::cube(i,x,y,w,dice[i],first,first+band);
+      else if(turn<0)drawResin(i,x,y,w,blank?0:dice[i],0,0,first,first+band);
       else{
-        float q=shaking?phase[i]:spin*(7+i);
+        float q=shaking?phase[i]:turn*(7+i);
         int j=min(6+i,(int)q);
         int step=constrain(int((q-j)*16+.5f),0,16);
-        int a=fresh&&j==0&&!shaking?0:seq[i][j],b=seq[i][j+1];
-        if((i&1)&&(!fresh||shaking))drawResin(i,x,y,w,b,a,16-step,first,first+band);
+        int a=blank&&j==0&&!shaking?0:seq[i][j],b=seq[i][j+1];
+        if((i&1)&&(!blank||shaking))drawResin(i,x,y,w,b,a,16-step,first,first+band);
         else drawResin(i,x,y,w,a,b,step,first,first+band);
       }
+      holds::mark(i,x,y,w,first,first+band);
       continue;
     }
-    if(spin>=0){
-      float q=shaking?phase[i]:spin*(7+i);int j=min(6+i,(int)q);
+    if(turn>=0){
+      float q=shaking?phase[i]:turn*(7+i);int j=min(6+i,(int)q);
       float a=(q-j)*1.5707963f;
       int h=roundf(w*cosf(a)/(cosf(a)+sinf(a)));
-      face(fresh&&j==0&&!shaking?0:seq[i][j],i,x,y+(i?0:w-h),w,h);
+      face(blank&&j==0&&!shaking?0:seq[i][j],i,x,y+(i?0:w-h),w,h);
       face(seq[i][j+1],i,x,y+(i?h:0),w,w-h);
     }else{
       if(layout>0&&countDice<=2&&sides==6)screen.fillRoundRect(x,y+roundf(5*layout),w,w,8,bone?0xb4ae:i?0xb22a:0x1c51);
-      face(fresh?0:dice[i],i,x,y,w,w);
+      face(blank?0:dice[i],i,x,y,w,w);
     }
+    holds::mark(i,x,y,w,first,first+band);
   }
     if(stream){
       M5.Display.waitDMA();
@@ -227,22 +306,28 @@ void benchDice(){
 ShakeGate gate;
 void roll(const char* cause){
   if(rolling||!armed)return;
+  if(gameMode&&gameMode!=3){holds::reset();countDice=2;sides=6;keep=0;if(finished())pointsA=pointsB=0;}
+  holds::enabled=false;holds::cursor=-1;
   showReadyAt=0;frontDown=false;
   spinN=spinUs=spinPeak=spinLate=0;
   pullN=pullPeak=pullLate=0;
   gate.clear();shaking=braking=false;phase[0]=phase[1]=0;landAt=0;spinAt=millis()+int(layout*170);
   from=layout;rolling=true;armed=false;startMs=millis();lastTick=-1;rolls++;
   for(int i=0;i<countDice;i++){
+    if(holds::locked(i))continue;
     phase[i]=0;seq[i][0]=fresh?randomDie():dice[i];
     for(int j=1;j<=7+i;j++)seq[i][j]=randomDie();
   }
+  if(strcmp(cause,"peer"))pairing::beginThrow(!strcmp(cause,"shake"));
   Serial.printf("roll %d via %s\n",rolls,cause);
 }
 void rearm(){
   if(rolling&&lastTick<20)return;
+  if(holds::mask==(1u<<countDice)-1)holds::reset();
+  holds::cursor=-1;holds::enabled=false;holds::selector.clear();
   rolling=shaking=braking=false;fresh=armed=true;
   showReadyAt=0;layout=0;gate.clear();quiet=millis();
-  render();sound(1320,45);Serial.println("armed");
+  render();if(feel::enabled)feel::hit(1);else sound(1320,45);Serial.println("armed");
 }
 void motion(uint32_t now,float g){
   bool eligible=armed&&!rolling&&!frontDown&&!M5.BtnA.isPressed()&&!M5.BtnB.isPressed()&&now-quiet>=320;
@@ -251,9 +336,15 @@ void motion(uint32_t now,float g){
     roll("shake");
     shaking=true;motionAt=now;
   }
-  if(rolling && lastTick<20 && shaking && fabsf(g-1)>0.30f){
+  if(!following && rolling && lastTick<20 && shaking && fabsf(g-1)>0.30f){
     motionAt=now;shaking=true;braking=false;
   }
+}
+void tilt(uint32_t now,float right,float down){
+  if(!holds::enabled||frontDown||M5.BtnB.isPressed())return;
+  int target=holds::selector.update(now,right,down,countDice,holds::cursor);
+  if(target==holds::cursor)return;
+  holds::cursor=target;render();holds::status();
 }
 void animate(uint32_t now){
   int ms=int(now-startMs)-int(from*170);
@@ -267,12 +358,13 @@ void animate(uint32_t now){
     }
     float k=braking?min(1.f,(now-brakeAt)/440.f):0;
     for(int i=0;i<countDice;i++){
+      if(holds::locked(i))continue;
       float old=phase[i];
       float advance=braking?(ceilf(brakePhase[i])+2-brakePhase[i])*(2*k-k*k)
                            :(now-spinAt)*(7+i)/600.f;
       float next=braking?brakePhase[i]+advance:old+advance;
       if(int(next)!=int(old)){
-        if(i==0)sound(340+esp_random()%650,22);
+        if((holds::mask&((1u<<i)-1))==((1u<<i)-1)){if(feel::enabled)feel::hit(0);else sound(340+esp_random()%650,22);}
         seq[i][(int(next)+1)%(7+i)]=randomDie();
       }
       phase[i]=fmodf(next,float(7+i));
@@ -284,12 +376,19 @@ void animate(uint32_t now){
     if(k<1){render(0);return;}
   }else if(!shaking && ms<800){    float spin=1-powf(1-ms/800.f,1.7f);
     int tick=int(spin*11);
-    if(tick!=lastTick){sound(340+esp_random()%650,16);lastTick=tick;}
+    if(tick!=lastTick){if(feel::enabled)feel::hit(0);else sound(340+esp_random()%650,16);lastTick=tick;}
     render(spin);return;
   }
   if(lastTick<20){
-    spinReport();fresh=false;landAt=now; if(!shaking)for(int i=0;i<countDice;i++)dice[i]=seq[i][7+i];
-    sound(crit()?1319:784,90);lastTick=20;render();
+    if(pairing::awaiting())return;
+    spinReport();fresh=false;landAt=now; if(!shaking)for(int i=0;i<countDice;i++)if(!holds::locked(i))dice[i]=seq[i][7+i];
+    if(gameMode==3){
+      lastTick=20;armed=false;
+      if(feel::enabled)feel::hit(2);else sound(784,90);
+      pairing::landed();return;
+    }
+    pairing::landed();
+    if(feel::enabled)feel::hit(2);else sound(crit()?1319:784,90);lastTick=20;render();
     Serial.print("landed");for(int i=0;i<countDice;i++)Serial.printf(" %d",dice[i]);Serial.println();
   }
   ms=800+int(now-landAt);
@@ -307,14 +406,15 @@ void animate(uint32_t now){
     return;
   }
   float k=min(1.f,(ms-2300)/480.f);layout=k*k*(3-2*k);render();
-  if(k>=1){rolling=false;Serial.printf("total %d notes %d pull=%u peak=%u late=%u\n",total(),notes,pullN,pullPeak,pullLate);}
+  if(k>=1){rolling=false;holds::selector.clear();holds::enabled=!gameMode&&countDice>1;Serial.printf("total %d notes %d pull=%u peak=%u late=%u\n",total(),notes,pullN,pullPeak,pullLate);}
 }
 void banner(const char* title,const char* sub){
   screen.fillScreen(bg);label(title,120,49,3,yellow);label(sub,120,95,2,0x6759);screen.pushSprite(0,0);
 }
 int pendingID=0;
 void selectDice(Option o){
-    fresh=true;countDice=o.count;sides=o.sides;keep=o.keep;
+    if(gameMode){banner("IN GAME","SAY FREE ROLL");delay(850);render();return;}
+    holds::reset();fresh=true;countDice=o.count;sides=o.sides;keep=o.keep;
     for(int i=0;i<8;i++)dice[i]=1;
     layout=0;gate.clear();quiet=millis();showReadyAt=armed?quiet+700:0;
     Serial.printf("selected %s\n",modeName().c_str());
@@ -324,7 +424,18 @@ void selectDice(Option o){
     screen.pushSprite(0,0);
     sound(1047,80);
 }
+#include "table_pair.h"
 void choose(int id){
+  if(bluffVoice){
+    if(id==62)pairing::setGame(0,true);
+    else if(id==63)pairing::leave("LEFT TABLE");
+    else pairing::bluff::propose(id);
+    return;
+  }
+  if(id==81){pairing::setGame(3,true);return;}
+  if(id>=78&&id<=80){pairing::setGame(id==80?0:id-77,true);return;}
+  if(id==pairCmd){pairing::start();return;}
+  if(id==leaveCmd){pairing::leave("LEFT TABLE");return;}
   if(id>0&&id<=phrases){
     if(needsCheck){
       pendingID=id;
@@ -395,18 +506,21 @@ void listen(){
 #ifdef TUMBLE_ENROLL
   if(guide::indexNow>=0){guide::submit(used);return;}
 #endif
-  banner("MIC OFF","CHECKING DICE");
+  banner("MIC OFF",bluffVoice?"CHECKING BID":"CHECKING DICE");
   uint32_t started=micros();
   int id=decodeVoice(used);
   uint32_t decoded=micros();
   if(pcm)memset(pcm,0,(capacity+20000)*sizeof(int16_t));
-  if(!id && !micFilter::stats.duration){
+  if(bluffVoice)choose(id);
+  else if(!id && !micFilter::stats.duration){
     banner("MIC OFF","SPEAK AND RETRY");sound(260,90);
   }else choose(id);
   Serial.printf("timing decode_us=%u capture_to_ui_us=%u\n",unsigned(decoded-started),unsigned(micros()-finished));
   quiet=millis();gate.clear();
 }
 #include "linkMic.h"
+#include "orientation.h"
+#include "idle.h"
 void setup(){
 #ifdef TUMBLE_AUDIO_TEST
   Serial.setRxBufferSize(8192);
@@ -424,7 +538,14 @@ void setup(){
   if(M5.BtnB.isPressed())linkMic::remember(false);
   else if((M5.BtnA.isPressed()||linkMic::requested())&&linkMic::resume())return;
   poly::init();aa::init();
+  pairing::official=pairing::checkRelease();
   theme(false);
+  Preferences tuning;
+  if(tuning.begin("fritillo",true)){
+    int hz=tuning.getUShort("pulseHz",750);
+    if(hz>=570&&hz<=780)feel::center=hz;
+    tuning.end();
+  }
   bool skip=playIntro();
   uint32_t shown=millis();
   initSpeech();
@@ -433,17 +554,46 @@ void setup(){
     if(M5.BtnA.isPressed()||M5.BtnB.isPressed())break;
     delay(5);
   }
-  quiet=millis();render();
+  orientation::load();
+  if(orientation::pending&&orientation::calibrate()){roll("setup");return;}
+  quiet=millis();render();idle::touch();
 }
 void loop(){
+  feel::update();
   M5.update();
   uint32_t now=millis();
   int c=Serial.available()?Serial.read():0;
   if(linkMic::active){linkMic::tick(c);return;}
-  if(c=='W'&&!rolling){linkMic::provision();return;}
+  if(idle::tick(c))return;
+  if(pairing::tick(c))return;
+  if(c=='P'&&!rolling){Serial.write((uint8_t*)screen.getBuffer(),64800);return;}
+  if(!rolling&&c>='!'&&c<='&'){int choices[]={570,680,710,740,760,780};feel::center=choices[c-'!'];return;}
+  if(!rolling&&c=='|'){
+    Preferences tuning;
+    if(tuning.begin("fritillo",false)){
+      if(tuning.putUShort("pulseHz",feel::center)==2)Serial.printf("saved pulse %d Hz\n",feel::center);
+      tuning.end();
+    }
+    return;
+  }
+  if(c=='?')Serial.printf("pulse Hz=%d enabled=%d\n",feel::center,feel::enabled);
+  if(!rolling&&c=='H'){feel::enabled=!feel::enabled;Serial.printf("pulse %d\n",feel::enabled);return;}
+  if(!rolling&&c=='h'){feel::test();return;}
+  if(!rolling&&c=='~'){if(feel::enabled)feel::hit(2);else sound(784,90);return;}
+  now=millis();
+  if(c=='Y'&&!rolling&&!pendingID){pairing::start();return;}
+  if(c=='C'&&!rolling&&!pendingID){
+    orientation::setPending(true);
+    bool calibrated=orientation::calibrate();
+    quiet=millis();gate.clear();holds::selector.clear();
+    if(calibrated&&armed)roll("setup");else render();
+    return;
+  }
+  if(c=='W'&&!rolling&&!pairing::started){linkMic::provision();return;}
   
-  if(c=='?'){stats();Serial.printf("poly=%d dt=%d aa=%d\n",poly::atlas!=nullptr,sides,aa::tiles!=nullptr);}
-  if(c=='?')Serial.printf("Fritillo model=V3-3485552b policy=V3first font=Manrope logo=DicePair shake_ms=60 board=%d LCD=%dx%d imu=%d g=%.2f armed=%d speaker=%d muted=%d rolls=%d notes=%d heap=%u\n",
+  if(c=='?'&&gameMode==3)pairing::bluff::status();
+  if(c=='?'&&gameMode!=3){holds::status();stats();Serial.printf("poly=%d dt=%d aa=%d\n",poly::atlas!=nullptr,sides,aa::tiles!=nullptr);}
+  if(c=='?')Serial.printf("Fritillo v1.1 model=V4-ff8ac618 policy=V4 font=Manrope logo=DicePair shake_ms=60 board=%d LCD=%dx%d imu=%d g=%.2f armed=%d speaker=%d muted=%d rolls=%d notes=%d heap=%u\n",
     int(M5.getBoard()),int(M5.Display.width()),int(M5.Display.height()),M5.Imu.isEnabled(),gravity,armed,M5.Speaker.isEnabled(),muted,rolls,notes,unsigned(ESP.getFreeHeap()));
   if(c=='?')Serial.printf("voice=%d loaded=%d/%d psram=%u mode=%s\n",v3Ready(),loaded,phrases,unsigned(ESP.getFreePsram()),modeName().c_str());
 #ifdef TUMBLE_AUDIO_TEST
@@ -464,6 +614,7 @@ void loop(){
     int answer=0;
     if(got==count)answer=c=='f'?diceNet::infer():decodeVoice(count/2);
     Serial.printf("RESULT %d %d %.3f %.3f %d %u\n",answer,got,diceNet::gap,diceNet::top,needsCheck,unsigned(hash));
+    if(bluffVoice||(answer>=pairCmd&&answer<=81))choose(answer);
     return;
   }
 #endif
@@ -491,7 +642,7 @@ void loop(){
 #endif
   // A timed-out capture cannot start again until a separate physical press.
   static bool voiceLatch=false;
-  if(!rolling&&!pendingID&&(c=='T'||c=='I'||(M5.BtnB.isPressed()&&M5.BtnA.wasPressed()))){
+  if(gameMode!=3&&!rolling&&!pendingID&&(c=='T'||c=='I'||(M5.BtnB.isPressed()&&M5.BtnA.wasPressed()))){
     if(c!='I')theme(true);
     frontDown=false;showReadyAt=0;
     playIntro();
@@ -501,8 +652,18 @@ void loop(){
   static uint32_t lastDown=0;
   if(M5.BtnB.isPressed())lastDown=now;
   else if(now-lastDown>100)voiceLatch=false;
-  if(!rolling&&!voiceLatch&&M5.BtnB.wasHold()){
-    frontDown=false;showReadyAt=0;voiceLatch=true;pendingID=0;listen();return;
+  if(!rolling&&!voiceLatch&&!(bluffVoice&&pairing::bluff::review.value)&&M5.BtnB.wasHold()){
+    holds::enabled=false;frontDown=false;showReadyAt=0;voiceLatch=true;pendingID=0;listen();return;
+  }
+  if(gameMode==3){
+    if(pairing::bluff::input(c))return;
+    now=millis();
+    if(now-lastSample>=12){
+      lastSample=now;float x,y,z;
+      if(M5.Imu.getAccel(&x,&y,&z))motion(now,sqrtf(x*x+y*y+z*z));
+    }
+    if(rolling&&now-lastFrame>=20){lastFrame=now;animate(millis());}
+    delay(2);return;
   }
   if(pendingID&&otherCountID){
     if(M5.BtnA.wasPressed()||M5.BtnB.wasSingleClicked()){
@@ -523,18 +684,33 @@ void loop(){
   }
   if(armed&&!rolling&&c>='1'&&c<='7'){
     const int types[]={4,6,8,10,12,20,100};
-    sides=types[c-'1'];keep=0;countDice=sides==100?1:2;layout=0;fresh=true;
+    holds::reset();sides=types[c-'1'];keep=0;countDice=sides==100?1:2;layout=0;fresh=true;
     for(auto& v:dice)v=1;
     roll("USB");return;
   }
-  if(c=='P'&&!rolling){Serial.write((uint8_t*)screen.getBuffer(),64800);return;}
+  // USB bench input uses the same tilt filter, click and shake paths as live play.
+  if(!rolling&&c=='8'&&armed){
+    holds::reset();countDice=5;sides=6;keep=0;fresh=true;layout=0;roll("USB");return;
+  }
+  static uint32_t lastSynthetic=0;
+  if(holds::enabled&&(c=='<'||c=='>'||c=='^'||c=='_')){
+    holds::selector.clear();
+    lastSynthetic=now;
+    for(int k=0;k<15;k++)tilt(now+k*12,c=='<'?-.5f:c=='>'?.5f:0,c=='^'?-.5f:c=='_'?.5f:0);
+    holds::selector.clear();return;
+  }
+  if(c=='S'&&armed&&!rolling&&now-quiet>500){
+    for(int k=6;k>=0;k--)motion(now-k*12,2.2f);
+    return;
+  }
+
   if(c=='J'&&!rolling){benchDice();return;}
   if(showReadyAt&&int32_t(now-showReadyAt)>=0){
     showReadyAt=0;if(armed&&!rolling)render();
   }
   // Only a press that began here can turn into a click. Consumed menu
   // presses and releases after a hold must never start a roll.
-  if(M5.BtnA.wasPressed()){frontDown=true;gate.clear();}
+  if(M5.BtnA.wasPressed()){frontDown=true;gate.clear();holds::selector.clear();}
   bool click=(frontDown&&M5.BtnA.wasReleased()&&!M5.BtnA.wasReleasedAfterHold())||c=='A';
   if((frontDown&&M5.BtnA.wasHold())||c=='R'){
     frontDown=false;rearm();return;
@@ -552,50 +728,26 @@ void loop(){
       selectDice({countDice==1?2:1,6,0});return;
     }
     if(click&&armed)roll("A");
+    else if(click&&holds::enabled&&holds::cursor>=0){
+      holds::mask^=1u<<holds::cursor;
+      if(feel::enabled)feel::hit(holds::locked(holds::cursor)?1:0);else sound(holds::locked(holds::cursor)?1480:740,42);
+      render();holds::status();
+    }
   }
   if(now-lastSample>=12&&M5.Imu.isEnabled()){
     lastSample=now;
     float x,y,z;
     if(M5.Imu.getAccel(&x,&y,&z)){
       gravity=sqrtf(x*x+y*y+z*z);
-      motion(now,gravity);    }
+      if(fabsf(gravity-1)>0.20f)idle::touch();
+      holds::ax=x;holds::ay=y;holds::az=z;
+      if(holds::enabled&&now-lastSynthetic>950&&gravity>.83f&&gravity<1.17f){
+        int before=holds::cursor;orientation::apply(now,x,y);
+        if(before!=holds::cursor)idle::touch();
+      }
+      motion(now,gravity);
+    }
   }
   if(rolling&&now-lastFrame>=20){lastFrame=now;animate(millis());}
   delay(2);
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

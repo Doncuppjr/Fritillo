@@ -4,7 +4,7 @@
 
 ![Fritillo title screen with two bone-colored dice](docs/title.png)
 
-**Ready to play?** [Download v1.0](https://github.com/Doncuppjr/Fritillo/releases/tag/v1.0) and follow the [browser flashing guide](FLASH.md). No compiling required.
+**Ready to play?** [Download v1.1](https://github.com/Doncuppjr/Fritillo/releases/tag/v1.1) and follow the [browser flashing guide](FLASH.md). No compiling required.
 
 ## Why we made it
 
@@ -37,7 +37,29 @@ Hold the side **B** button until the microphone opens. Speak one short command, 
 | “Fireball” | Eight D6s |
 | “Five dice game” or “Farkle” | Five or six D6s |
 
-Choose **one through eight** D4, D6, D8, D10, D12 or D20 dice, or a single D100. The 75 English commands include shortcuts and alternate phrases. Game names select dice only. You handle the game rules and scoring.
+Choose **one through eight** D4, D6, D8, D10, D12 or D20 dice, or a single D100. The normal vocabulary includes 75 dice commands and six table commands. Shortcuts like “Farkle” select dice for you to score yourself.
+
+## Hold and reroll
+
+After a solo roll, tilt the Stick toward a die and tap A to hold it. The glow marks held dice. Tap again to release. Hold A to rearm the remaining dice, then shake or tap A to reroll.
+
+## Play together
+
+Install the same signed release on both Sticks. Hold B, say **“Pair up”** and release B on each. When both show BUMP TWICE, gently tap their cases together twice about half a second apart. Compare the six digits and press A on each only if they match. Roll on either Stick for a shared result. Say **“Leave table”** to disconnect. A restart forgets the pairing.
+
+### Liar’s Dice
+
+1. Say **“Liar’s Dice”** on one Stick. Each player rolls privately. Keep your screen hidden.
+2. On YOUR BID, say a quantity and face, such as **“three fours”**. You claim there are at least that many across both hands. Press A to send or B to cancel.
+3. The other player checks the displayed words against what you said. A accepts the wording. B sends it back for a retry. You can accept the wording and still think the bidder is bluffing.
+4. Raise the bid or say **“Challenge”** and press A. Both hands appear with matches outlined in gold. The angel is always you. The devil is always your opponent. Whoever loses the challenge loses a die.
+5. Press A for the next round. Say **“Free roll”** to return to shared dice.
+
+| Check the bid | Reveal preview |
+| --- | --- |
+| ![Accept or retry a bid](docs/review.png) | ![Two fives found across two hands](docs/reveal.png) |
+
+The gold check indicates a matching signed release and a paired session. Both Sticks check the roll proofs. This is a tabletop fairness aid. Without locked hardware, the badge cannot guarantee what a modified device is running.
 
 ### Other controls
 
@@ -47,9 +69,11 @@ Choose **one through eight** D4, D6, D8, D10, D12 or D20 dice, or a single D100.
 | Double-tap B | Toggle sound |
 | Press B, then immediately press A while B is down | Switch between Bone and Jewel before voice capture starts. The theme is saved. |
 
-The V3 classifier and MultiNet fallback run on the Stick. Ordinary play needs no phone, account or network. Recognition varies by voice and room. Optional microphone development modes are separate from play.
+The V4 classifier and MultiNet fallback run on the Stick. Ordinary play needs no phone, account or network. Recognition varies by voice and room. Optional microphone development modes are separate from play.
 
 ## Build and install
+
+**Use the [signed release](FLASH.md) for multiplayer.** Local builds support solo play. The stock pairing code requires a release signature. Installing a local build replaces the signed application. Reinstall the published image on both players’ devices to restore matching release IDs.
 
 You need an **M5Stack StickS3**, a USB data cable, Python 3 and PlatformIO Core. The original StickC and StickC Plus have different hardware. Use a short checkout path on Windows.
 
@@ -71,7 +95,7 @@ python -m esptool --chip esp32s3 --port PORT write-flash 0x500000 model.bin
 pio device monitor --port PORT --baud 115200
 ```
 
-Send a single `?` after startup. Check for `voice=1 loaded=75/75`, `poly=1` and `aa=1`. Try a roll, rearm, then try “two dee twenty.” If you see the wireless microphone screen, press B to return to dice. For later updates with the same partitions and model, only the PlatformIO upload is needed.
+Send a single `?` after startup. Check for `voice=1 loaded=81/81`, `poly=1` and `aa=1`. Try a roll, rearm, then try “two dee twenty.” If you see the wireless microphone screen, press B to return to dice. For later updates with the same partitions and model, only the PlatformIO upload is needed.
 
 ## Inside Fritillo
 
@@ -80,6 +104,3 @@ The Stick plays pre-rendered lighting and rotation frames, draws the actual rand
 ## License
 
 Original Fritillo code and artwork are licensed under [GNU GPL version 2 only](LICENSE) (`GPL-2.0-only`). Manrope and the font data derived from it retain the [SIL Open Font License](OFL.txt). Espressif's separately downloaded speech resources and the external frameworks and libraries retain their own licenses.
-
-
-

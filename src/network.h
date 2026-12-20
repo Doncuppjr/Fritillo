@@ -2,8 +2,8 @@
 #include "features.h"
 namespace diceNet {
 #include "parameters.h"
-static float gap,top,score[96];
-static float a[16*80],tmp[16*80],hidden[288];
+static float gap,top,score[171];
+static float a[16*80],tmp[16*80],hidden[256];
 static void dense(const float *x,int n,int m,const int8_t *w,float scale,
                   const int8_t *b,float bs,float *out,bool relu,bool residual=false){
   for(int j=0;j<m;j++)out[j]=b[j]*bs+(residual?out[j]:0.f);
@@ -42,17 +42,24 @@ int infer(){
     int j=(i/80)*160+i%80;
     tmp[i]=.5f*(a[j]+a[j+80]);
   }
-  dense(tmp,640,288,param11,scale11,param12,scale12,hidden,true);
-  dense(hidden,288,96,param13,scale13,param14,scale14,score,false);
+  dense(tmp,640,256,param11,scale11,param12,scale12,hidden,true);
+  dense(hidden,256,171,param13,scale13,param14,scale14,score,false);
   top=-1.e6f;float second=top,bestPhrase=top;int id=0;
-  for(int j=0;j<75;j++){
+  for(int j=0;j<142;j++){
     if(score[j]>bestPhrase)bestPhrase=score[j];
-    float v=score[j]+.45f*score[76+slots[3*j]]+.55f*score[85+slots[3*j+1]]+.15f*score[93+slots[3*j+2]];
+    float v=score[j]+W_COUNT*score[143+slots[3*j]]+W_FACE*score[154+slots[3*j+1]]+W_FORM*score[166+slots[3*j+2]];
     score[j]=v;
     if(v>top){second=top;top=v;id=j+1;}
     else if(v>second)second=v;
   }
   gap=top-second;
-  return score[75]>bestPhrase ? 0 : id;
+  return score[142]>=bestPhrase || gap<MIN_GAP ? 0 : id;
+}
+// infer returns 0 for reject or model_index + 1. Only route into the active grammar.
+static int command(int id,bool bluff){
+  if(!bluff)return id>0&&id<=81?id:0;
+  if(id==80)return 62;
+  if(id==77)return 63;
+  return id>=82&&id<=142?id-81:0;
 }
 }

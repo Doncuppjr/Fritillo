@@ -6,8 +6,10 @@ Fritillo is a handheld dice roller for the M5Stack StickS3. Protect the experien
 
 - `src/main.cpp` owns input, roll state, timing, display composition, microphone control and serial diagnostics. `src/shake_gate.h` rejects isolated taps.
 - `src/resin_draw.h` draws D6s. `src/poly_draw.h` handles numbered dice, engraving and totals. `src/score_aa.h` uses native-size score tiles. Keep the DMA transfer bands intact until the display finishes reading them.
-- `src/voice.h` sets the English vocabulary, confidence policy and fallback. `src/network.h`, `src/features.h` and `src/parameters.h` implement V3. Phrase order is part of the class mapping. Changing it requires corresponding model and regression work.
+- `src/voice.h` sets the English vocabulary, confidence policy and fallback. `src/network.h`, `src/features.h` and `src/parameters.h` implement V4. Phrase order is part of the class mapping. Changing it requires corresponding model and regression work.
 - `src/guide.h` and `src/linkMic.h` are development tools. Keep enrollment opt-in and separate from play. Never commit audio, user-specific classifiers, pairing material, device IDs, or raw bench logs.
+
+- `src/table_pair.h` handles pairing and signed release checks. `src/games.h` handles Liar’s Dice. Test both sides of bid acceptance, retry and challenge. Reserve 240 bytes at the end of app0 for the signed record.
 
 ## Build and test
 

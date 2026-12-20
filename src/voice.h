@@ -1,6 +1,7 @@
 #pragma once
 #include "ending.h"
 #include "network.h"
+#include "legacy_features.h"
 #include "mic_filter.h"
 int twelveID=0,twentyID=0;
 bool checkEnding[100]={};
@@ -15,6 +16,7 @@ extern "C" {
 }
 struct Option { int count,sides,keep; };
 Option options[100];
+constexpr int pairCmd=76,leaveCmd=77;
 int phrases=0,loaded=0;
 bool ambiguous=false;
 static float mnConfidence=0;
@@ -47,11 +49,27 @@ void initFallback(){
   if(!pcm || !(net=mn->create(name,5000)))return;
   esp_mn_commands_alloc(const_cast<esp_mn_iface_t*>(mn),net);
 }
-bool v3Ready(){return pcm&&phrases==75;}
+bool bluffVoice=false;
+bool v3Ready(){return pcm&&phrases==(bluffVoice?63:81);}
+void setVocabulary(bool);
 void initSpeech(){
   pcm=(int16_t*)ps_calloc(capacity+20000,sizeof(int16_t));
   if(!pcm)return;
   initFallback();
+  setVocabulary(false);
+}
+void setVocabulary(bool bluff){
+  if(net&&phrases){mn->clean(net);esp_mn_commands_clear();}
+  bluffVoice=bluff;
+  phrases=loaded=0;
+  memset(checkEnding,0,sizeof(checkEnding));
+  if(bluff){
+    const char* qty[]={"one","two","three","four","five","six","seven","eight","nine","ten"};
+    const char* face[]={"one","two","three","four","five","six","ones","twos","threes","fours","fives","sixes"};
+    for(int q=0;q<10;q++)for(int f=0;f<6;f++)
+      addPhrase(String(qty[q])+" "+face[f+(q?6:0)],q+1,f+1);
+    addPhrase("challenge",0,0);addPhrase("free roll",0,0);addPhrase("leave table",0,0);
+  }else{
   const char* nums[]={"","one","two","three","four","five","six","seven","eight"};
   const char* words[]={"four","six","eight","ten","twelve","twenty","one hundred"};
   int ds[]={4,6,8,10,12,20,100};
@@ -69,9 +87,14 @@ void initSpeech(){
   addPhrase("twenty sided die",1,20);addPhrase("five dice game",5,6);
   addPhrase("yacht see",5,6);
   addPhrase("dragon",1,20);addPhrase("dozen",1,12);
+  addPhrase("pair up",0,0);addPhrase("leave table",0,0);
+  addPhrase("high roll",0,0);addPhrase("seven eleven",0,0);addPhrase("free roll",0,0);
+  addPhrase("liars dice",0,0);
+  }
   if(!net)return;
   auto errors=esp_mn_commands_update();
   if(errors)loaded-=errors->num;
+  Serial.printf("speech bluff=%d loaded=%d/%d\n",bluff,loaded,phrases);
 }
 int originalVoice(int samples){
   mnConfidence=0;
@@ -81,7 +104,7 @@ int originalVoice(int samples){
 #endif
   if(!net||samples<2400)return 0;
   while(samples>2400&&abs(int(pcm[samples-1]))<70)samples--;
-  mn->clean(net);mn->set_det_threshold(net,0.115f);
+  mn->clean(net);mn->set_det_threshold(net,bluffVoice?0.065f:0.115f);
   memmove(pcm+3200,pcm,samples*2);memset(pcm,0,6400);samples+=3200;
   int frame=mn->get_samp_chunksize(net);
   int peak=0;
@@ -100,7 +123,7 @@ int originalVoice(int samples){
         if(id<=0||id>phrases)return 0;
         mnConfidence=r->prob[0];
         // Short D12 and D20 phrases share a prefix. Do not commit a weak match.
-        ambiguous=id!=phrases && options[id].sides==12 && r->prob[0]<0.23f;
+        ambiguous=id!=75 && options[id].sides==12 && r->prob[0]<0.23f;
 #ifdef TUMBLE_AUDIO_TEST
         rawID=id;oldPrompt=ambiguous;
 #else
@@ -155,29 +178,24 @@ int decodeVoice(int samples){
   samples=micFilter::clean(pcm,samples);
   auto st=micFilter::stats;
   Serial.printf("filter ms=%u kept=%d span=%d floor=%d edge=%d denoise=%d\n",unsigned(millis()-start),samples,st.duration,st.floorRms,st.impulses,st.denoised);
+
   if(!samples||!v3Ready()||!diceNet::extract(pcm,samples))return 0;
   uint32_t netStart=micros();
-  int id=diceNet::infer();
-  Serial.printf("V3 us=%u reject=%d\n",unsigned(micros()-netStart),id==0);
+  int raw=diceNet::infer();
+  int id=diceNet::command(raw,bluffVoice);
+  Serial.printf("V4 us=%u reject=%d\n",unsigned(micros()-netStart),id==0);
+  // Mode gating rejects out-of-context speech. Every bid still has an A preview.
   if(!id)return 0;
-  Serial.printf("guess %d margin %.2f duration %d\n",id,diceNet::gap,diceNet::lastDuration);
-  if(diceNet::gap>=5.f && diceNet::top>=12.f){
-    Serial.printf("route V3 final %d ask 0\n",id);
-    return id;
+  if(bluffVoice&&id<=61)return id;
+  // Session changes and game exits require agreement in this bench build.
+  if(bluffVoice||id>=pairCmd){
+    int second=net?originalVoice(samples):0;
+    return second==id?id:0;
   }
-  if(!net||loaded!=75){
-    int pick=decide(id,0,diceNet::gap,diceNet::top);
-    Serial.printf("route unavailable final %d ask %d\n",pick,needsCheck);
-    return pick;
+  // For dice, a weak classification is a proposal, never an automatic switch.
+  if(diceNet::gap<3.f){
+    int alt=net?originalVoice(samples):0;
+    needsCheck=alt<=0||alt>=pairCmd||!sameDice(id,alt);
   }
-  uint32_t fallbackStart=micros();
-  int alt=originalVoice(samples);
-  int answer=decide(id,alt,diceNet::gap,diceNet::top);
-  Serial.printf("decision %d alternate %d confirm %d choices %d other %d\n",answer,alt,needsCheck,choiceCount,otherCountID);
-  Serial.printf("route fallback final %d ask %d mn=%.4f fallback_us=%u\n",answer,needsCheck,mnConfidence,unsigned(micros()-fallbackStart));
-  return answer;
+  return id;
 }
-
-
-
-
