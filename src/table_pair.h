@@ -222,6 +222,7 @@ static void beginThrow(bool moving){
 }
 
 static void endGame(){
+  pendingID=0;
   fairLink=false;draw::reset();
   if(rolling){rolling=shaking=false;fresh=armed=true;holds::reset();layout=0;}
   games::reset();
@@ -233,7 +234,7 @@ static void endGame(){
   gameMode=0;
 }
 static void setGame(int mode,bool send){
-  if(stage!=LIVE){banner("PAIR FIRST","PAIR UP");delay(800);restore();return;}
+  if(stage!=LIVE){banner("PAIR FIRST","SAY PAIR UP");delay(800);restore();return;}
   games::reset();draw::reset();
   if(bluffVoice!=(mode==3))setVocabulary(mode==3);
   gameMode=mode;pointsA=pointsB=0;pendingID=0;following=false;
@@ -327,7 +328,7 @@ static void stopRF(){
 static void restore(){
   gate.clear();quiet=millis();frontDown=false;
   holds::enabled=!armed&&!fresh&&countDice>1;
-  if(!armed&&fresh)banner("HOLD A",modeName().c_str());else render();
+  if(!armed&&fresh)banner("HOLD [A]",modeName().c_str());else render();
 }
 static void leave(const char *why){
   endGame();following=false;stage=OFF;stopRF();
@@ -362,16 +363,16 @@ static void discover(){
   int rc=ble_gap_ext_disc(BLE_OWN_ADDR_RANDOM,0,0,0,0,0,&scan,nullptr,gap,nullptr);
   Serial.printf("pair scan rc=%d dt=%d\n",rc,interval);
   if(rc||!broadcast()){leave("RADIO ERROR");return;}
-  banner(reconnecting?"RECONNECT":"CHECKING","B  CANCEL");
+  banner(reconnecting?"RECONNECT":"CHECKING","[B] CANCEL");
 }
 static void ready(){
   stopRF();stage=BUMP;peer=first=interval=found=0;last=millis();deadline=last+45000;
-  banner("BUMP TWICE","B  CANCEL");
+  banner("BUMP TWICE","[B] CANCEL");
   Serial.println("pair ready");
 }
 static void start(){
   frontDown=false;showReadyAt=0;gate.clear();
-  if(stage==LIVE){banner("PAIRED","LEAVE TABLE");delay(800);restore();return;}
+  if(stage==LIVE){banner("PAIRED","SAY LEAVE TABLE");delay(800);restore();return;}
   banner("PAIR UP","STARTING");
   if(!boot()){leave("BLE ERROR");return;}
   self={};
@@ -384,15 +385,15 @@ static void hit(uint32_t t){
   last=t;
   if(!first||t-first>1200){
     first=t;Serial.println("pair tap 1");
-    screen.fillCircle(92,76,5,yellow);screen.pushSprite(0,0);return;
+    prompt::bumps(true);screen.pushSprite(0,0);return;
   }
   interval=t-first;first=0;discover();
 }
 static void compare(uint32_t value){
   char digits[8];snprintf(digits,sizeof digits,"%06u",unsigned(value));
-  screen.fillScreen(bg);label("SAME CODE?",120,19,2,0x6759);
-  typeface::draw(digits,120,64,10,224,42,yellow);
-  label("A  YES    B  NO",120,114,2,0xffff);screen.pushSprite(0,0);
+  prompt::felt();label("SAME CODE?",120,19,2,0xc71a);
+  typeface::draw(digits,120,64,10,224,42,yellow,true);
+  label("[A] YES    [B] NO",120,114,2,0xffff);screen.pushSprite(0,0);
   stage=MATCH;deadline=millis()+28000;Serial.println("pair compare");
 }
 static void event(const Event& m){
@@ -468,7 +469,7 @@ static bool tick(int c){
   }
   if(stage==BUMP){
     float x,y,z;
-    if(first&&now-first>1200){first=0;banner("BUMP TWICE","B  CANCEL");}
+    if(first&&now-first>1200){first=0;banner("BUMP TWICE","[B] CANCEL");}
     if(c=='K')hit(now);
     else if(M5.Imu.getAccel(&x,&y,&z)){
       static float px,py,pz;
@@ -481,7 +482,7 @@ static bool tick(int c){
     ble_sm_io input={};input.action=BLE_SM_IOACT_NUMCMP;input.numcmp_accept=1;
     stage=WAIT;deadline=now+29000;
     if(ble_sm_inject_io(conn,&input))leave("PAIR FAILED");
-    else banner("WAITING","B  CANCEL");
+    else banner("WAITING","[B] CANCEL");
   }
   delay(2);return true;
 }

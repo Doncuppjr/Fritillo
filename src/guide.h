@@ -11,8 +11,8 @@ void show(bool recording=false){
   label(line.c_str(),120,15,2,0x6759);
   int d=order[indexNow];
   label(d==20?"TWO D TWENTY":d==10?"TWO D TEN":"TWO D TWELVE",120,55,3,yellow);
-  label(recording?"LISTENING":"HOLD B TO SPEAK",120,94,2,recording?0xfcb0:0xffff);
-  if(!recording)label("A TO CANCEL",120,119,1,0x9cf3);
+  label(recording?"LISTENING":"HOLD [B] TO SPEAK",120,94,2,recording?0xfcb0:0xffff);
+  if(!recording)label("[A] CANCEL",120,119,1,0x9cf3);
   screen.pushSprite(0,0);
 }
 void stop(bool done){
@@ -46,7 +46,7 @@ void submit(int used){
     while(!Serial.available()&&millis()-wait<4000)delay(2);
     accepted=Serial.read()=='+';
   }
-  memset(pcm,0,(capacity+20000)*sizeof(int16_t));
+  memset(pcm,0,capacity*sizeof(int16_t));
   if(accepted){indexNow++;sound(1000,70);}
   else{Serial.printf("RETRY %d %d\n",indexNow,used);banner("RETRY","SAY WHOLE PHRASE");delay(900);}
   if(indexNow==15)stop(true);

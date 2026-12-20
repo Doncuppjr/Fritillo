@@ -10,7 +10,7 @@ Your nephew looks you straight in the eye and says **“three fives.”** You ha
 
 **[Pair your Sticks](#play-together)** · **[Learn Liar’s Dice in pictures](#liars-dice)** · [Playing solo?](#your-first-roll)
 
-**[Download Fritillo v1.2 free for StickS3](https://github.com/Doncuppjr/Fritillo/releases/download/v1.2/Fritillo-v1.2-StickS3.bin)** · [Install in your browser](FLASH.md) · [Release notes and checksums](https://github.com/Doncuppjr/Fritillo/releases/tag/v1.2)
+**[Download Fritillo v1.3 free for StickS3](https://github.com/Doncuppjr/Fritillo/releases/download/v1.3/Fritillo-v1.3-StickS3.bin)** · [Install in your browser](FLASH.md) · [Release notes and checksums](https://github.com/Doncuppjr/Fritillo/releases/tag/v1.3)
 
 | Shake to roll | Call their bluff |
 | --- | --- |
@@ -23,7 +23,7 @@ The game is free and open source. You’ll need an **M5Stack StickS3 (K150)** an
 ### Two bumps and you’re in
 
 1. Install the **same signed release** on both StickS3s. For each voice command, **hold B** until listening, say the words, then **release B**.
-2. Say **“Pair up”** on each Stick. Once you see **BUMP TWICE**, leave B alone. Pressing it again cancels pairing.
+2. Say **“Pair up”** on each Stick and tap **A** to confirm the voice prompt. Once you see **BUMP TWICE**, leave B alone. Pressing it again cancels pairing.
 3. Gently bump the cases together twice, about half a second apart. Compare the six digits. **Press A on both only if the codes match.**
 4. Shake either Stick. Watch both sets of dice tumble and land on the same numbers.
 
@@ -42,7 +42,7 @@ Say **“Leave table”** to disconnect. Pairing lasts for this session only. Re
 
 #### 1 · Roll in secret
 
-Say **“Liar’s Dice”** on one paired Stick. Each player shakes or taps **A** once. Keep your screen facing you. Here’s what you know in our example.
+Say **“Liar’s Dice”** on one paired Stick and tap **A** to confirm. Each player shakes or taps **A** once. Keep your screen facing you. Here’s what you know in our example.
 
 | Your five dice | Their five dice |
 | :---: | :---: |
@@ -133,9 +133,9 @@ After a solo roll, tilt the Stick toward a die and tap A to hold it. The glow ma
 | Double-tap B | Toggle sound |
 | Press B, then immediately press A while B is down | Switch between Bone and Jewel before voice capture starts. The theme is saved. |
 
-Voice V5.2 checks how much of your phrase matches a command and whether the words are in order. It can ask you to try again when a request sounds incomplete. See the [142 spoken commands](docs/commands.csv).
+Voice V6.1 checks how much of your phrase matches a command and whether the words are in order. It can ask you to try again when a request sounds incomplete. See the [142 spoken commands](docs/commands.csv).
 
-The Voice V5.2 classifier and MultiNet fallback run on the Stick. Ordinary play needs no phone, account or network. Recognition varies by voice and room. Optional microphone development modes are separate from play.
+Fritillo v1.3 recognizes all 142 commands directly on the Stick without MultiNet. Confirm a pairing or game command with blue **A** or cancel with charcoal **B**. Ordinary play needs no phone, account or network. Recognition varies by voice and room. Optional microphone development modes are separate from play.
 
 ## Build from source
 
@@ -146,22 +146,20 @@ You need an **M5Stack StickS3**, a USB data cable, Python 3 and PlatformIO Core.
 ```sh
 git clone https://github.com/Doncuppjr/Fritillo.git
 cd Fritillo
-python tools/prepare_model.py
 pio run -e stick
 pio device list
 ```
 
-The Python script downloads six files from a pinned [ESP-SR revision](https://github.com/espressif/esp-sr/tree/3fb90c36cb4b6931b0059e4a9bee9a779ca468d2/model/multinet_model) and checks the packed image against the hardware-tested digest. Review [Espressif's terms](ESP-SR-LICENSE.txt) before use.
+Voice V6.1 is compiled into the app. The previous MultiNet partition stays reserved for rollback. Keep its contents if you plan to return to v1.2.
 
-**Installation replaces the existing firmware and partition layout.** Back up anything you need first. Replace PORT below with the Stick's actual serial port. Use esptool 5 for the second command.
+**Installation replaces the existing firmware and partition layout.** Back up anything you need first. Replace PORT below with the Stick's actual serial port.
 
 ```sh
 pio run -e stick -t upload --upload-port PORT
-python -m esptool --chip esp32s3 --port PORT write-flash 0x500000 model.bin
 pio device monitor --port PORT --baud 115200
 ```
 
-Send a single `?` after startup. Check for `voice=1 loaded=81/81`, `poly=1` and `aa=1`. Try a roll, rearm, then try “two dee twenty.” If you see the wireless microphone screen, press B to return to dice. For later updates with the same partitions and model, only the PlatformIO upload is needed.
+Send a single `?` after startup. Check for `voice=1 loaded=81/81`, `poly=1` and `aa=1`. Try a roll, rearm, then try “two dee twenty.” If you see the wireless microphone screen, press B to return to dice. For later updates with the same partitions, only the PlatformIO upload is needed.
 
 ## Inside Fritillo
 

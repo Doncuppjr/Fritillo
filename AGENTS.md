@@ -6,18 +6,20 @@ Fritillo is a handheld dice roller for the M5Stack StickS3. Protect the experien
 
 - `src/main.cpp` owns input, roll state, timing, display composition, microphone control and serial diagnostics. `src/shake_gate.h` rejects isolated taps.
 - `src/resin_draw.h` draws D6s. `src/poly_draw.h` handles numbered dice, engraving and totals. `src/score_aa.h` uses native-size score tiles. Keep the DMA transfer bands intact until the display finishes reading them.
-- `src/voice.h` sets the English vocabulary, confidence policy and fallback. `src/network.h`, `src/features.h` and `src/parameters.h` implement Voice V5.2. Phrase order is part of the class mapping. Changing it requires corresponding model and regression work.
+- `src/voice.h` sets the English vocabulary, confidence policy and mode mapping. `src/network.h`, `src/features.h` and `src/parameters.h` implement standalone Voice V6.1. Phrase order is part of the class mapping. Changing it requires corresponding model and regression work.
 - `src/guide.h` and `src/linkMic.h` are development tools. Keep enrollment opt-in and separate from play. Never commit audio, user-specific classifiers, pairing material, device IDs, or raw bench logs.
 
 - `src/table_pair.h` handles pairing and signed release checks. `src/games.h` handles Liar’s Dice. Test both sides of bid acceptance, retry and challenge. Reserve 240 bytes at the end of app0 for the signed record.
 
 ## Build and test
 
+The app contains the full recognizer. Preserve the model partition for rollback. Test confirmed and canceled table changes, invalid speech and commands from the wrong mode. Check that experimental intents 143–167 never trigger gameplay.
+
 Run `pio run -e stick` from the repository root. See README.md for first installation. The generated headers are included. No GPU or artwork regeneration is required to build.
 
 Use the actual packaged image length. The application starts at 0x10000 and must end before the model at 0x500000. Keep the 0x4f0000-byte limit and the post-build and upload checks in `check_image.py`. Never write an oversized image. Do not erase user settings for a routine update.
 
-On a connected StickS3, verify the intended port before flashing. Confirm a normal boot and send `?` at 115200 baud. Check that both recognizers and the AA atlas loaded. Report which tests were on hardware and which were build-only.
+On a connected StickS3, verify the intended port before flashing. Confirm a normal boot and send `?` at 115200 baud. Check that Voice V6.1 and the AA atlas loaded. Report which tests were on hardware and which were build-only.
 
 - Start armed. Hold A for 600 ms after landing. Release must not roll. A short tap or sustained shake consumes exactly one arm. Reject a single knock, further shakes and repeat taps until rearmed.
 - Test continued shaking, braking, resuming a shake and landing. Confirm the final faces agree with the total. Check advantage, disadvantage, natural 20 and three-digit totals.

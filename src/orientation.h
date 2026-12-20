@@ -54,7 +54,7 @@ static bool calibrate(){
       label("RIGHT END DOWN",120,23,2,0xffba);
       screen.fillRoundRect(28,59,160,10,5,steady?0x5ff9:yellow);
       screen.fillTriangle(179,41,179,87,218,64,steady?0x5ff9:yellow);
-      label(steady?"PRESS A TO SAVE":"TILT AND HOLD",120,108,2,steady?0x5ff9:yellow);
+      label(steady?"PRESS [A] TO SAVE":"TILT AND HOLD",120,108,2,steady?0x5ff9:yellow);
       screen.pushSprite(0,0);
       Serial.printf("cal ready=%d axis=%d\n",steady,candidate);
     }
@@ -71,7 +71,7 @@ static bool calibrate(){
           delay(450);return true;
         }
       }
-      banner("SAVE FAILED","PRESS B");shown=-1;delay(900);
+      banner("SAVE FAILED","PRESS [B]");shown=-1;delay(900);
     }
     delay(12);
   }

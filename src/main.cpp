@@ -408,8 +408,14 @@ void animate(uint32_t now){
   float k=min(1.f,(ms-2300)/480.f);layout=k*k*(3-2*k);render();
   if(k>=1){rolling=false;holds::selector.clear();holds::enabled=!gameMode&&countDice>1;Serial.printf("total %d notes %d pull=%u peak=%u late=%u\n",total(),notes,pullN,pullPeak,pullLate);}
 }
+#include "prompt_panel.h"
 void banner(const char* title,const char* sub){
-  screen.fillScreen(bg);label(title,120,49,3,yellow);label(sub,120,95,2,0x6759);screen.pushSprite(0,0);
+  prompt::felt();
+  label(title,120,43,3,yellow);
+  if(!strcmp(title,"BUMP TWICE"))prompt::bumps(false);
+  else prompt::rule(71);
+  label(sub,120,96,2,0xffff);
+  screen.pushSprite(0,0);
 }
 int pendingID=0;
 void selectDice(Option o){
@@ -418,14 +424,28 @@ void selectDice(Option o){
     for(int i=0;i<8;i++)dice[i]=1;
     layout=0;gate.clear();quiet=millis();showReadyAt=armed?quiet+700:0;
     Serial.printf("selected %s\n",modeName().c_str());
-    screen.fillScreen(bg);
-    label("MIC OFF",120,17,2,0x6759);
-    typeface::draw(modeName().c_str(),120,62,12,224,52,yellow);
+    prompt::felt();
+    label("DICE SELECTED",120,17,2,0xc71a);
+    typeface::draw(modeName().c_str(),120,62,12,224,52,yellow,true);
+    if(!armed)label("HOLD [A] TO ARM",120,112,2,0xffff);
     screen.pushSprite(0,0);
     sound(1047,80);
 }
 #include "table_pair.h"
-void choose(int id){
+// Negative pending IDs are session changes. Never interpret them as dice.
+static uint32_t controlAt;
+void choose(int id,bool confirmed=false){
+  if(!confirmed && (bluffVoice ? id>=62 && id<=63 : id>=pairCmd && id<=81)){
+    static const char* const names[]={"PAIR UP","LEAVE TABLE","HIGH ROLL","SEVEN ELEVEN","FREE ROLL","LIAR'S DICE"};
+    int cmd=bluffVoice?(id==62?80:leaveCmd):id;
+    pendingID=-id;controlAt=millis();
+    prompt::felt();
+    label("DID YOU SAY",120,16,2,0xc71a);
+    label(names[cmd-pairCmd],120,62,3,yellow);
+    label("[A] YES    [B] CANCEL",120,110,2,0xffff);
+    screen.pushSprite(0,0);
+    return;
+  }
   if(bluffVoice){
     if(id==62)pairing::setGame(0,true);
     else if(id==63)pairing::leave("LEFT TABLE");
@@ -439,39 +459,23 @@ void choose(int id){
   if(id>0&&id<=phrases){
     if(needsCheck){
       pendingID=id;
-      if(otherCountID){
-        auto a=options[id],b=options[otherCountID];
-        screen.fillScreen(bg);
-        label("MIC OFF   HOW MANY?",120,16,1,0x6759);
-        label((String("A   ")+a.count+"D"+a.sides).c_str(),120,53,3,yellow);
-        label((String("B   ")+b.count+"D"+b.sides).c_str(),120,99,3,0xffff);
-        screen.pushSprite(0,0);return;
-      }
-      if(choiceCount){
-        screen.fillScreen(bg);
-        label("MIC OFF   WHICH DIE?",120,14,1,0x6759);
-        label((String("A    ")+choiceCount+"D20").c_str(),120,45,3,yellow);
-        label((String("B    ")+choiceCount+"D10").c_str(),120,79,3,0xffff);
-        label((String("2x B  ")+choiceCount+"D12").c_str(),120,114,2,0x6759);
-        screen.pushSprite(0,0);return;
-      }
       auto o=options[id];
       String title=o.keep?String(o.keep>0?"ADVANTAGE":"DISADVANTAGE"):String(o.count)+"D"+o.sides;
-      screen.fillScreen(bg);
-      label("MIC OFF",120,16,2,0x6759);
+      prompt::felt();
+      label("DID YOU SAY",120,16,2,0xc71a);
       label((title+"?").c_str(),120,62,3,yellow);
-      label("A YES   B RETRY",120,110,2,0xffff);
+      label("[A] YES    [B] RETRY",120,110,2,0xffff);
       screen.pushSprite(0,0);
     }else selectDice(options[id]);
   }else{
-    banner("MIC OFF","TRY HOLDING B");sound(260,90);
+    banner("TRY AGAIN","HOLD [B] TO SPEAK");sound(260,90);
   }
 }
 #ifdef TUMBLE_ENROLL
 #include "guide.h"
 #endif
 void listen(){
-  if(!v3Ready()){banner("VOICE OFF","CHECK MODEL");return;}
+  if(!voiceReady()){banner("VOICE OFF","CHECK MODEL");return;}
   M5.Speaker.stop();M5.Speaker.end();
   int used=0;
   if(M5.Mic.begin()){
@@ -484,14 +488,15 @@ void listen(){
 #ifdef TUMBLE_ENROLL
     if(guide::indexNow>=0)guide::show(true);else
 #endif
-    banner("LISTENING","RELEASE TO SET");
+    banner("LISTENING","RELEASE [B] WHEN DONE");
     while(M5.BtnB.isPressed()&&used+512<=capacity){
       if(!M5.Mic.record(pcm+used,512,16000,false))break;
       used+=512;M5.update();
       int meter=0;
       if(used>=1536)for(int j=used-1536;j<used-1024;j++)meter=max(meter,abs(int(pcm[j])));
-      screen.fillRect(10,118,220,5,bg);
-      screen.fillRect(10,118,min(220,meter/32),5,0x6759);
+      int bars=min(22,(meter+319)/320);
+      for(int i=0;i<22;i++)
+        screen.fillRect(11+i*10,118,8,5,i>=bars?0x1206:i<18?0x76bb:yellow);
       screen.pushSprite(0,0);
     }
     // Finish just the frame in flight to retain the final syllable.
@@ -506,14 +511,14 @@ void listen(){
 #ifdef TUMBLE_ENROLL
   if(guide::indexNow>=0){guide::submit(used);return;}
 #endif
-  banner("MIC OFF",bluffVoice?"CHECKING BID":"CHECKING DICE");
+  banner("CHECKING",bluffVoice?"TABLE COMMAND":"VOICE COMMAND");
   uint32_t started=micros();
   int id=decodeVoice(used);
   uint32_t decoded=micros();
-  if(pcm)memset(pcm,0,(capacity+20000)*sizeof(int16_t));
+  if(pcm)memset(pcm,0,capacity*sizeof(int16_t));
   if(bluffVoice)choose(id);
   else if(!id && !micFilter::stats.duration){
-    banner("MIC OFF","SPEAK AND RETRY");sound(260,90);
+    banner("TRY AGAIN","HOLD [B] TO SPEAK");sound(260,90);
   }else choose(id);
   Serial.printf("timing decode_us=%u capture_to_ui_us=%u\n",unsigned(decoded-started),unsigned(micros()-finished));
   quiet=millis();gate.clear();
@@ -593,9 +598,9 @@ void loop(){
   
   if(c=='?'&&gameMode==3)pairing::bluff::status();
   if(c=='?'&&gameMode!=3){holds::status();stats();Serial.printf("poly=%d dt=%d aa=%d\n",poly::atlas!=nullptr,sides,aa::tiles!=nullptr);}
-  if(c=='?')Serial.printf("Fritillo v1.2 model=V5.2-3858f5c0 policy=coverage font=Manrope logo=DicePair shake_ms=60 board=%d LCD=%dx%d imu=%d g=%.2f armed=%d speaker=%d muted=%d rolls=%d notes=%d heap=%u\n",
+  if(c=='?')Serial.printf("Fritillo v1.3 model=V6.1-standalone policy=coverage font=Manrope logo=DicePair shake_ms=60 board=%d LCD=%dx%d imu=%d g=%.2f armed=%d speaker=%d muted=%d rolls=%d notes=%d heap=%u\n",
     int(M5.getBoard()),int(M5.Display.width()),int(M5.Display.height()),M5.Imu.isEnabled(),gravity,armed,M5.Speaker.isEnabled(),muted,rolls,notes,unsigned(ESP.getFreeHeap()));
-  if(c=='?')Serial.printf("voice=%d loaded=%d/%d psram=%u mode=%s\n",v3Ready(),loaded,phrases,unsigned(ESP.getFreePsram()),modeName().c_str());
+  if(c=='?')Serial.printf("voice=%d loaded=%d/%d psram=%u mode=%s\n",voiceReady(),loaded,phrases,unsigned(ESP.getFreePsram()),modeName().c_str());
 #ifdef TUMBLE_AUDIO_TEST
   if((c=='f'||c=='u'||c=='v')&&!rolling){
     Serial.setTimeout(1000);
@@ -612,7 +617,7 @@ void loop(){
     uint32_t hash=2166136261u;
     for(int k=0;k<got;k++)hash=(hash^ptr[k])*16777619u;
     int answer=0;
-    if(got==count)answer=c=='f'?diceNet::infer():decodeVoice(count/2);
+    if(got==count)answer=c=='f'?diceNet::command(diceNet::infer(),bluffVoice):decodeVoice(count/2);
     Serial.printf("RESULT %d %d %.3f %.3f %d %u\n",answer,got,diceNet::gap,diceNet::top,needsCheck,unsigned(hash));
     if(bluffVoice||(answer>=pairCmd&&answer<=81))choose(answer);
     return;
@@ -620,8 +625,8 @@ void loop(){
 #endif
 #ifdef TUMBLE_ENROLL
   static bool consent=false;
-  if(c=='G'&&!rolling&&v3Ready()&&guide::indexNow<0&&!pendingID){
-    banner("SAVE TO USB?","A YES    B NO");
+  if(c=='G'&&!rolling&&voiceReady()&&guide::indexNow<0&&!pendingID){
+    banner("SAVE TO USB?","[A] YES    [B] NO");
     consent=true;guide::touched=now;Serial.println("CONSENT");return;
   }
   if(consent){
@@ -646,12 +651,23 @@ void loop(){
     if(c!='I')theme(true);
     frontDown=false;showReadyAt=0;
     playIntro();
-    if(fresh&&!armed)banner("MIC OFF",modeName().c_str());else render();
+    if(fresh&&!armed)banner(modeName().c_str(),"HOLD [A] TO ARM");else render();
     quiet=millis();gate.clear();return;
   }
   static uint32_t lastDown=0;
   if(M5.BtnB.isPressed())lastDown=now;
   else if(now-lastDown>100)voiceLatch=false;
+  if(pendingID<0){
+    bool cancel=now-controlAt>=10000 || M5.BtnB.wasPressed() ||
+                rolling || (bluffVoice && pairing::bluff::review.value);
+    if(cancel||M5.BtnA.wasSingleClicked()){
+      int id=-pendingID;pendingID=0;
+      if(!cancel)choose(id,true);
+      else if(bluffVoice)pairing::bluff::paint();
+      else render();
+    }
+    delay(2);return;
+  }
   if(!rolling&&!voiceLatch&&!(bluffVoice&&pairing::bluff::review.value)&&M5.BtnB.wasHold()){
     holds::enabled=false;frontDown=false;showReadyAt=0;voiceLatch=true;pendingID=0;listen();return;
   }
@@ -665,21 +681,9 @@ void loop(){
     if(rolling&&now-lastFrame>=20){lastFrame=now;animate(millis());}
     delay(2);return;
   }
-  if(pendingID&&otherCountID){
-    if(M5.BtnA.wasPressed()||M5.BtnB.wasSingleClicked()){
-      selectDice(options[M5.BtnA.wasPressed()?pendingID:otherCountID]);
-      pendingID=otherCountID=0;
-    }
-    delay(2);return;
-  }
-  if(pendingID&&choiceCount){
-    int side=M5.BtnA.wasPressed()?20:M5.BtnB.wasDoubleClicked()?12:M5.BtnB.wasSingleClicked()?10:0;
-    if(side){selectDice({choiceCount,side,0});pendingID=choiceCount=0;}
-    delay(2);return;
-  }
   if(pendingID){
     if(M5.BtnA.wasPressed()){selectDice(options[pendingID]);pendingID=0;}
-    else if(M5.BtnB.wasSingleClicked()){pendingID=0;banner("MIC OFF","HOLD B TO RETRY");}
+    else if(M5.BtnB.wasSingleClicked()){pendingID=0;banner("TRY AGAIN","HOLD [B] TO SPEAK");}
     delay(2);return;
   }
   if(armed&&!rolling&&c>='1'&&c<='7'){

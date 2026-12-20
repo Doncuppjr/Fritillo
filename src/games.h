@@ -35,7 +35,6 @@ static bool accept(Packet p){
 }
 }
 namespace bluff {
-#include "plain_felt.h"
 #include "bid_review.h"
 static BidReview review;
 static uint32_t checkAt;
@@ -105,25 +104,32 @@ static void row(int n,int y,bool opponent,bool reveal){
     }
   }
 }
-static void paint(){
+static int nextChoice(){return bid>=6*(me+them)?61:bid+1;}
+// Keep the hand visible and the hint readable until the player's next input.
+static void paint(const char* hint=nullptr){
   if(rolling)return;
-  table::drawCloth((uint16_t*)screen.getBuffer(),0);
-  for(int i=0;i<24;i++)memcpy((uint16_t*)screen.getBuffer()+240*(i+7)+29,unbranded[i],204);
+  prompt::felt();
   if(review.value){
     title(review.outgoing?"BID SENT":"HEARD THIS?",22,20,yellow);
-    title(words(review.value),64,33,0xffff);
-    title(review.outgoing?"WAITING FOR PLAYER":"A YES     B RETRY",109,17,0x9df7);
+    typeface::draw(words(review.value).c_str(),120,63,8,226,28,0xffff,true);
+    title(review.outgoing?"WAITING FOR PLAYER":"[A] YES    [B] RETRY",109,17,0xffff);
   }else if(state==Review){
     typeface::draw((words(bid)+" / "+String(matches)+" FOUND").c_str(),128,10,4,212,15,yellow,true);
     row(me+lost,22,false,true);row(them+!lost,63,true,true);
     bool end=!me||!them;
     title(end?(lost?"DEFEAT":"VICTORY"):(lost?"YOU LOSE A DIE":"THEY LOSE A DIE"),110,16,0xffff);
-    title(end?"A   REMATCH":"A   NEXT ROUND",128,10,0x9df7);
+    title(end?"[A] REMATCH":"[A] NEXT ROUND",127,9,0xcef9);
+  }else if(hint){
+    int next=nextChoice();
+    title(hint,14,19,yellow);
+    row(me,34,false,false);
+    title(next==61?String("CHALLENGE"):String(bid?"MIN RAISE  ":"MIN BID  ")+words(next),95,20,0xffff);
+    title(next==61?"HOLD [B] TO SPEAK":bid?"OR SAY CHALLENGE":"HOLD [B] TO BID",122,13,0xcef9);
   }else{
     title(state==Cups?"LIAR'S DICE":state==Opening?"CHALLENGE":mine?"YOUR BID":"THEIR BID",14,19,yellow);
     row(me,34,false,false);
     title(draft?words(draft):bid?words(bid):String(me)+"  VS  "+String(them),95,22,0xffff);
-    title(state==Cups?(ready?"WAITING FOR ROLL":prepared?"SHAKE OR CLICK A":"SEALING CUPS"):state==Opening?"REVEALING":draft?"A SEND     B CANCEL":mine?"HOLD B TO SPEAK":"WAITING",122,13,0x9df7);
+    title(state==Cups?(ready?"WAITING FOR ROLL":prepared?"SHAKE OR TAP [A]":"SEALING CUPS"):state==Opening?"REVEALING":draft?(draft==61?"[A] CALL    [B] CANCEL":"[A] SEND    [B] CANCEL"):mine?"HOLD [B] TO SPEAK":"WAITING",122,13,0xcef9);
   }
   if(fairLink)seal(11,12);
   screen.pushSprite(0,0);
@@ -196,8 +202,12 @@ static void propose(int k){
   if(review.value){paint();return;}
   if(state!=Bidding||!mine){note(state==Cups?"ROLL FIRST":"WAIT");return;}
   draft=0;
-  if(k==61&&!bid){note("NO BID");return;}
-  if(k!=61&&!legal(k)){note(!k?"TRY AGAIN":k<=bid?"RAISE BID":"TOO MANY");return;}
+  if(!k){note("TRY AGAIN");return;}
+  if(k==61&&!bid){paint("BID FIRST");return;}
+  if(k!=61&&!legal(k)){
+    paint(nextChoice()==61?"MAX BID REACHED":k<=bid?"BID TOO LOW":"TOO MANY DICE");
+    return;
+  }
   draft=k;paint();status();
 }
 static bool input(int c){
@@ -224,7 +234,7 @@ static bool input(int c){
   }else if(state==Bidding&&mine){
     if(b){draft=0;paint();}
     if(a){
-      if(!draft){propose(bid==6*(me+them)?61:bid+1);return true;}
+      if(!draft){propose(nextChoice());return true;}
       int k=draft;draft=0;
       if(k==61){state=Opening;cutoff=millis()+9000;proof(212,seed);}
       else if(review.begin(true,k,bid,me+them)){Packet p={};p.kind=Raise;p.n=roundNo;p.d=k;emit(p);}

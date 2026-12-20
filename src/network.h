@@ -2,7 +2,7 @@
 #include "features.h"
 namespace diceNet {
 #include "parameters.h"
-static float gap,top,score[171];
+static float gap,top,score[203];
 static float a[16*80],tmp[16*80],hidden[256];
 static void dense(const float *x,int n,int m,const int8_t *w,float scale,
                   const int8_t *b,float bs,float *out,bool relu,bool residual=false){
@@ -24,10 +24,22 @@ static void block(const int8_t *dw,float ds,const int8_t *w,float ws,const int8_
   for(int t=0;t<16;t++)dense(tmp+t*80,80,80,w,ws,b,bs,a+t*80,true,true);
 }
 #include "coverage.h"
-#ifdef FRITILLO_EXPERIMENTAL_RESCUE
-#include "ending52.h"
-#endif
+static int slotWinner(int start,int n,float& margin){
+  int best=0;float second=-1.e20f;
+  for(int i=1;i<n;i++){
+    float value=score[start+i];
+    if(value>score[start+best]){second=score[start+best];best=i;}
+    else if(value>second)second=value;
+  }
+  margin=score[start+best]-second;
+  return best;
+}
+// 1..142 stable legacy IDs, 143..167 new intents, zero for retry.
 int infer(){
+  gap=top=0;
+  bool active=false;
+  for(int i=0;i<2560;i++)if(input[i]){active=true;break;}
+  if(!active)return 0;
   float means[40]={};
   for(int i=0;i<2560;i++)means[i%40]+=(int(input[i])-140)*(.60f/64);
   for(int t=0;t<16;t++){
@@ -47,7 +59,14 @@ int infer(){
     tmp[i]=.5f*(a[j]+a[j+80]);
   }
   dense(tmp,640,256,param11,scale11,param12,scale12,hidden,true);
-  dense(hidden,256,171,param13,scale13,param14,scale14,score,false);
+  dense(hidden,256,203,param13,scale13,param14,scale14,score,false);
+  float cm,sm;
+  int cat=slotWinner(171,9,cm),sub=slotWinner(180,23,sm);
+  if(cat<4||sub<22){
+    if(cm<SLOT_MIN||sm<SLOT_MIN||cat>=4||sub>=22)return 0;
+    return intentMap[cat*22+sub];
+  }
+  if(REJECT_MIN>0 && cat==8 && cm>REJECT_MIN)return 0;
   top=-1.e6f;float second=top,bestPhrase=top;int id=0;
   for(int j=0;j<142;j++){
     if(score[j]>bestPhrase)bestPhrase=score[j];
@@ -59,16 +78,13 @@ int infer(){
   gap=top-second;
   float lead=bestPhrase-score[142];
   if(gap<MIN_GAP)return 0;
-  bool pass=validPhrase(id,lead);
-  if(lead>0 && pass)return id;
-  #ifdef FRITILLO_EXPERIMENTAL_RESCUE
-  int offset=3*(id-1);
-  if(slots[offset+1]==10 && slots[offset+2]==1 && lead>=-2.f &&
-     evidence>=-1.f && gap>=1.f && matched>=8 && ordered && confirmsTwenty(means))return id;
-  #endif
+  if(lead>0){
+    validPhrase(id,lead);
+    if(evidence>=EVIDENCE_MIN)return id;
+  }
   return 0;
 }
-// infer returns 0 for reject or model_index + 1. Only route into the active grammar.
+// Only playable commands can reach the table. IDs 143â€“167 are research only.
 static int command(int id,bool bluff){
   if(!bluff)return id>0&&id<=81?id:0;
   if(id==80)return 62;

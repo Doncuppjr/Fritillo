@@ -16,11 +16,11 @@ static void show(const char* state,const char* hint){
   label("FRITILLO   BLE",120,18,2,0x6759);
   label(state,120,57,3,yellow);
   label(hint,120,96,2,0xffff);
-  label("B   RETURN TO DICE",120,122,1,0x9cf3);
+  label("[B] RETURN TO DICE",120,122,1,0x9cf3);
   screen.pushSprite(0,0);
 }
 static void status(){
-  show(armed?"ARMED":bytes?"BUFFERED":online?"CONNECTED":"WIRELESS",armed?"A  DISARM":"A  ARM MIC");
+  show(armed?"ARMED":bytes?"BUFFERED":online?"CONNECTED":"WIRELESS",armed?"[A] DISARM":"[A] ARM MIC");
 }
 static bool requested(){
   Preferences p;if(!p.begin("tumble",true))return false;
@@ -78,7 +78,7 @@ static bool sendBytes(uint8_t* data,int n){
 }
 static void capture(int seconds){
   armed=false;bytes=0;
-  show("RECORDING","B  CANCEL");
+  show("RECORDING","[B] CANCEL");
   int16_t* samples=(int16_t*)raw;
   bool ok=M5.Mic.begin();
   uint32_t start=millis();
