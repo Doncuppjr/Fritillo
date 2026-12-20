@@ -4,6 +4,8 @@
 
 ![Fritillo title screen with two bone-colored dice](docs/title.png)
 
+**Ready to play?** [Download v1.0](https://github.com/Doncuppjr/Fritillo/releases/tag/v1.0) and follow the [browser flashing guide](FLASH.md). No compiling required.
+
 ## Why we made it
 
 Fritillo started as a dice project for my nephews. We wanted the fun of a handful of dice in something small enough to carry in a pocket. A button could give us a number, but the part we loved was the rattle, the last bounce, and the moment everyone leans in to see what landed.
@@ -78,4 +80,6 @@ The Stick plays pre-rendered lighting and rotation frames, draws the actual rand
 ## License
 
 Original Fritillo code and artwork are licensed under [GNU GPL version 2 only](LICENSE) (`GPL-2.0-only`). Manrope and the font data derived from it retain the [SIL Open Font License](OFL.txt). Espressif's separately downloaded speech resources and the external frameworks and libraries retain their own licenses.
+
+
 
