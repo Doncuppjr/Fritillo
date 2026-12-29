@@ -41,3 +41,39 @@ static void drawResin(int index,int x,int y,int w,int current,int next,int step,
 
 
 
+
+// Each visible band reads contiguous rows. Build once per die per frame,
+// before DMA touches its rows. Max 2x119^2, 1x135^2 or 8x65^2 pixels.
+static uint16_t *sideways;
+static void initAcross(){
+  sideways=(uint16_t*)ps_malloc(8*65*65*sizeof(uint16_t));
+}
+static void drawAcross(int i,int x,int y,int w,int a,int b,int step,int first,int limit){
+  auto tile=sideways+i*w*w;
+  if(!first){
+    auto base=resin::base+(step*3+(bone?2:i%2))*119*135;
+    // Fit the entire tipped face into its cell. Transpose in small blocks
+    // so adjacent writes share cache lines even on the largest dice.
+    uint16_t block[8][119];
+    for(int col=0;col<w;col+=8){
+      int n=min(8,w-col);
+      for(int k=0;k<n;k++){
+        int src=((2*(col+k)+1)*135)/(2*w);
+        auto line=block[k];
+        memcpy(line,base+119*src,119*sizeof(uint16_t));
+        int key=step*135+src;
+        for(auto p=resin::runs+4*resin::offset[key],end=resin::runs+4*resin::offset[key+1];p<end;p+=4){
+          if(p[2]&(1u<<((p[2]&128)?b:a)))
+            memcpy(line+p[0],resin::ink+p[3],2*(p[1]-p[0]));
+        }
+      }
+      for(int row=0;row<w;row++){
+        int v=((2*row+1)*119)/(2*w);
+        for(int k=0;k<n;k++)tile[row*w+col+k]=block[k][v];
+      }
+    }
+  }
+  auto dst=(uint16_t*)screen.getBuffer();
+  for(int row=max(first,y);row<min(limit,y+w);row++)
+    memcpy(dst+240*row+x,tile+(row-y)*w,2*w);
+}

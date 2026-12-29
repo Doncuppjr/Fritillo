@@ -182,16 +182,24 @@ void face(int n,int i,int x,int y,int w,int h){
 uint32_t motionAt,landAt,spinAt,brakeAt;
 bool shaking=false,braking=false;
 float phase[8],brakePhase[8];
+#include "tumble.h"
+static Tumble tumble[8];
 #include "holds.h"
 #include "resin_draw.h"
 #include "poly_draw.h"
 bool classicTest=false;
 unsigned pullN,pullPeak,pullLate;
-unsigned spinN,spinUs,spinPeak,spinLate;
+unsigned spinN,spinUs,spinPeak,spinLate,firstSpin,lastSpin,worstGap;
 void render(float spin=-1){
   uint32_t began=micros();
   bool stream=!classicTest&&(sides==6||poly::atlas);
   poly::Die pieces[8];
+  // Compute once per frame so every DMA band sees the same pose.
+  float pose[8]={};
+  if(spin>=0)for(int i=0;i<countDice;i++){
+    if(holds::locked(i))continue;
+    pose[i]=tumble[i].pose(spin,phase[i],shaking,7+i);
+  }
   if(!stream)screen.fillScreen(bg);
   if(layout>0){
     int shift=roundf(30*(1-layout));
@@ -232,12 +240,15 @@ void render(float spin=-1){
     const bool held=holds::locked(i);
     const bool blank=fresh&&!held;
     const float turn=held?-1:spin;
+    int edgeIn=turn<0?0:tumble[i].edge[min(6+i,int(pose[i]))];
+    bool reverse=edgeIn&1, horizontal=edgeIn>=2;
+    if(one && turn>=0)x+=tumble[i].sway(pose[i]);
     if(sides!=6&&stream){
       if(first==0){
-        float q=turn<0?0:shaking?phase[i]:turn*(7+i);
+        float q=pose[i];
         int j=min(6+i,int(q));
         int step=constrain(int((q-j)*poly::steps+.5f),0,poly::steps);
-        pieces[i].prepare(i,x,y,w,step,turn<0?(blank?0:dice[i]):seq[i][j],turn<0?dice[i]:seq[i][j+1]);
+        pieces[i].prepare(i,reverse,horizontal,x,y,w,step,turn<0?(blank?0:dice[i]):seq[i][j],turn<0?dice[i]:seq[i][j+1]);
       }
       pieces[i].draw(first,first+band);
       holds::mark(i,x,y,w,first,first+band);
@@ -247,22 +258,30 @@ void render(float spin=-1){
       if(turn<0&&aa::available(w))aa::cube(i,x,y,w,dice[i],first,first+band);
       else if(turn<0)drawResin(i,x,y,w,blank?0:dice[i],0,0,first,first+band);
       else{
-        float q=shaking?phase[i]:turn*(7+i);
+        float q=pose[i];
         int j=min(6+i,(int)q);
         int step=constrain(int((q-j)*16+.5f),0,16);
         int a=blank&&j==0&&!shaking?0:seq[i][j],b=seq[i][j+1];
-        if((i&1)&&(!blank||shaking))drawResin(i,x,y,w,b,a,16-step,first,first+band);
+        if(horizontal && sideways && step>0 && step<16)
+          drawAcross(i,x,y,w,reverse?b:a,reverse?a:b,reverse?16-step:step,first,first+band);
+        else if(reverse)drawResin(i,x,y,w,b,a,16-step,first,first+band);
         else drawResin(i,x,y,w,a,b,step,first,first+band);
       }
       holds::mark(i,x,y,w,first,first+band);
       continue;
     }
     if(turn>=0){
-      float q=shaking?phase[i]:turn*(7+i);int j=min(6+i,(int)q);
+      float q=pose[i];int j=min(6+i,(int)q);
       float a=(q-j)*1.5707963f;
       int h=roundf(w*cosf(a)/(cosf(a)+sinf(a)));
-      face(blank&&j==0&&!shaking?0:seq[i][j],i,x,y+(i?0:w-h),w,h);
-      face(seq[i][j+1],i,x,y+(i?h:0),w,w-h);
+      int before=blank&&j==0&&!shaking?0:seq[i][j];
+      if(horizontal){
+        if(h>0)face(before,i,x+(reverse?0:w-h),y,h,w);
+        if(h<w)face(seq[i][j+1],i,x+(reverse?h:0),y,w-h,w);
+      }else{
+        face(before,i,x,y+(reverse?0:w-h),w,h);
+        face(seq[i][j+1],i,x,y+(reverse?h:0),w,w-h);
+      }
     }else{
       if(layout>0&&countDice<=2&&sides==6)screen.fillRoundRect(x,y+roundf(5*layout),w,w,8,bone?0xb4ae:i?0xb22a:0x1c51);
       face(blank?0:dice[i],i,x,y,w,w);
@@ -279,10 +298,15 @@ void render(float spin=-1){
   if(layout>0&&rolling){unsigned dt=micros()-began;pullN++;pullPeak=max(pullPeak,dt);pullLate+=dt>20000;}
   if(spin>=0){
     unsigned dt=micros()-began;
+    if(!spinN){firstSpin=began;worstGap=0;}
+    else worstGap=max(worstGap,unsigned(began-lastSpin));
+    lastSpin=began;
     spinN++;spinUs+=dt;spinPeak=max(spinPeak,dt);spinLate+=dt>20000;
   }
 }
 void spinReport(){
+  if(spinN>1 && lastSpin!=firstSpin)
+    Serial.printf("motion fps=%.2f longest_gap_us=%u\n",1000000.0*(spinN-1)/(lastSpin-firstSpin),worstGap);
   Serial.printf("D%d dice=%d classic=%d frames=%u avg_us=%u max_us=%u over20ms=%u\n",sides,countDice,classicTest,spinN,spinUs/max(1u,spinN),spinPeak,spinLate);
 }
 void benchDice(){
@@ -320,6 +344,22 @@ void roll(const char* cause){
     phase[i]=0;seq[i][0]=fresh?randomDie():dice[i];
     for(int j=1;j<=7+i;j++)seq[i][j]=randomDie();
   }
+  // Cosmetic variation only. Never write back into phase, dice or seq.
+  int partner=-1;
+  char directions[9]={};
+  for(int i=0;i<countDice;i++){
+    if(holds::locked(i)){directions[i]='-';continue;}
+    auto& die=tumble[i];
+    die.start(esp_random(),fresh && strcmp(cause,"shake") && strcmp(cause,"peer"));
+    if(partner>=0 && die.edge[0]==tumble[partner].edge[0]){
+      die.edge[0]^=1;
+      if(die.edge[1]==die.edge[0])die.edge[1]^=2;
+      for(int j=2;j<14;j++)if(die.edge[j]==die.edge[j-1])die.edge[j]=die.after(die.edge[j-1]);
+    }
+    partner=partner<0?i:-1;
+    directions[i]="TBLR"[die.edge[0]];
+  }
+  Serial.printf("motion directions=%s\n",directions);
   if(strcmp(cause,"peer"))pairing::beginThrow(!strcmp(cause,"shake"));
   Serial.printf("roll %d via %s\n",rolls,cause);
 }
@@ -375,6 +415,8 @@ void animate(uint32_t now){
         }
         seq[i][(int(next)+1)%(7+i)]=randomDie();
       }
+      // Refresh each crossed boundary, including wraparound in long shakes.
+      for(int j=int(old)+1;j<=int(next);j++)tumble[i].advance(j%(7+i),7+i);
       phase[i]=fmodf(next,float(7+i));
       if(braking && next>=7+i)brakePhase[i]-=7+i;
       seq[i][7+i]=seq[i][0];
@@ -551,7 +593,7 @@ void setup(){
   M5.update();
   if(M5.BtnB.isPressed())linkMic::remember(false);
   else if((M5.BtnA.isPressed()||linkMic::requested())&&linkMic::resume())return;
-  poly::init();aa::init();
+  poly::init();aa::init();initAcross();
   pairing::official=pairing::checkRelease();
   theme(false);
   Preferences tuning;
@@ -608,7 +650,7 @@ void loop(){
   
   if(c=='?'&&gameMode==3)pairing::bluff::status();
   if(c=='?'&&gameMode!=3){holds::status();stats();Serial.printf("poly=%d dt=%d aa=%d\n",poly::atlas!=nullptr,sides,aa::tiles!=nullptr);}
-  if(c=='?')Serial.printf("Fritillo v1.4 model=V6.1-standalone policy=coverage font=Manrope logo=DicePair shake_ms=60 board=%d LCD=%dx%d imu=%d g=%.2f armed=%d speaker=%d muted=%d rolls=%d notes=%d heap=%u\n",
+  if(c=='?')Serial.printf("Fritillo v1.5 model=V6.1-standalone policy=coverage font=Manrope logo=DicePair shake_ms=60 board=%d LCD=%dx%d imu=%d g=%.2f armed=%d speaker=%d muted=%d rolls=%d notes=%d heap=%u\n",
     int(M5.getBoard()),int(M5.Display.width()),int(M5.Display.height()),M5.Imu.isEnabled(),gravity,armed,M5.Speaker.isEnabled(),muted,rolls,notes,unsigned(ESP.getFreeHeap()));
   if(c=='?')Serial.printf("voice=%d loaded=%d/%d psram=%u mode=%s\n",voiceReady(),loaded,phrases,unsigned(ESP.getFreePsram()),modeName().c_str());
 #ifdef TUMBLE_AUDIO_TEST

@@ -5,7 +5,7 @@
 #include "table.h"
 #include "score_aa.h"
 namespace poly {
-static uint8_t *atlas;
+static uint8_t *atlas,*across;
 static uint16_t *canvas(){return (uint16_t*)screen.getBuffer();}
 // Cache ink coverage and the bevel direction from the Manrope alpha mask.
 static uint8_t* carving[11][10];
@@ -45,20 +45,27 @@ static void init(){
     free(atlas);atlas=nullptr;
   }
   free(decoder);
+  if(atlas && (across=(uint8_t*)ps_malloc(bytes))){
+    for(size_t j=0;j<bytes;j+=size*size)
+      for(int y=0;y<size;y++)for(int x=0;x<size;x++)
+        across[j+y*size+x]=atlas[j+x*size+y];
+  }
 }
 static int kind(){return sides==4?0:sides==8?1:sides==10?2:sides==12?3:sides==20?4:5;}
 struct Die {
   int x,y,w,index,frame,number,cx,cy,level,textWidth,stretch;
+  bool horizontal;
   char str[5];
-  void prepare(int i,int left,int top,int width,int step,int a,int b){
+  void prepare(int i,bool reverse,bool sidewaysRoll,int left,int top,int width,int step,int a,int b){
     index=i;x=left;y=top;w=width;
     int t=step>steps/2?step-steps:step;
-    frame=(i%2?steps-step:step)%steps;
+    frame=(reverse?steps-step:step)%steps;
+    horizontal=sidewaysRoll&&frame&&across;
     number=step>steps/2?b:a;
     snprintf(str,sizeof str,"%d",number);
-    int shift=(i%2?-t:t)*w/19;
-    cx=x+w/2+shift/2;
-    cy=y+w/2+shift+(sides==4?w/10:sides==10?w/16:0);
+    int shift=(reverse?-t:t)*w/19;
+    cx=x+w/2+(horizontal?shift:shift/2);
+    cy=y+w/2+(horizontal?shift/2:shift)+(sides==4?w/10:sides==10?w/16:0);
     stretch=12-abs(t);
     for(level=10;level>=0;--level){
       textWidth=0;
@@ -68,7 +75,7 @@ struct Die {
   }
   void draw(int first,int limit){
     if(first>=y+w||limit<=y)return;
-    auto pixels=atlas+(kind()*steps+frame)*size*size;
+    auto pixels=(horizontal?across:atlas)+(kind()*steps+frame)*size*size;
     auto palette=colors+64*(bone?2:index%2);
     int scale=size*65536/w;
     if(aa::available(w))aa::face(kind(),x,y,w,palette,first,limit);
@@ -97,15 +104,17 @@ struct Die {
       return;
     }
     int left=cx-textWidth/2;
+    int vertical=horizontal?12:stretch;
     for(auto s=str;*s;s++){
       auto& g=typeface::get(*s,level);
       auto map=carving[level][*s-'0'];
-      int top=cy+g.y*stretch/12;
-      for(int row=max(first,top-1);row<min(limit,top+g.h*stretch/12+1);row++){
-        int yy=row<top?-1:(row-top)*12/stretch;
+      int top=cy+g.y*vertical/12;
+      for(int row=max(first,top-1);row<min(limit,top+g.h*vertical/12+1);row++){
+        int yy=row<top?-1:(row-top)*12/vertical;
         auto dst=canvas()+row*240;
         for(int k=-1;k<=g.w;k++){
           int xx=left+g.x+k;
+          if(horizontal)xx=cx+(xx-cx)*stretch/12;
           if(unsigned(xx)>=240)continue;
           int m=0;
           if(map)m=map[(yy+1)*(g.w+2)+k+1];
@@ -148,9 +157,3 @@ static void score(int cx,int cy,int value,int first,int limit){
   }
 }
 }
-
-
-
-
-
-
